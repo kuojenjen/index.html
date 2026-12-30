@@ -1,0 +1,555 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>深空當鋪：化學與水處理計算輔助器</title>
+<script src="https://cdn.tailwindcss.com"></script>
+<script>
+  tailwind.config = {
+    theme: {
+      extend: {
+        colors: {
+          space: { 950: '#05070d', 900: '#0a0f1c', 800: '#111827', 700: '#1a2335', 600: '#243049' },
+          neon: { cyan: '#22d3ee', violet: '#a78bfa', lime: '#a3e635', amber: '#fbbf24', rose: '#fb7185' }
+        },
+        fontFamily: { mono: ['"JetBrains Mono"', 'ui-monospace', 'SFMono-Regular', 'Menlo', 'monospace'] }
+      }
+    }
+  }
+</script>
+<style>
+  body {
+    background:
+      radial-gradient(1200px 600px at 10% -10%, rgba(34,211,238,.10), transparent 60%),
+      radial-gradient(900px 500px at 110% 10%, rgba(167,139,250,.12), transparent 60%),
+      #05070d;
+    min-height: 100vh;
+  }
+  .grid-bg {
+    background-image:
+      linear-gradient(rgba(34,211,238,.05) 1px, transparent 1px),
+      linear-gradient(90deg, rgba(34,211,238,.05) 1px, transparent 1px);
+    background-size: 32px 32px;
+  }
+  .glass {
+    background: rgba(17,24,39,.72);
+    backdrop-filter: blur(10px);
+    border: 1px solid rgba(34,211,238,.15);
+    box-shadow: 0 0 0 1px rgba(255,255,255,.02) inset, 0 10px 40px rgba(0,0,0,.45);
+  }
+  .field {
+    width: 100%;
+    background: #0a0f1c;
+    border: 1px solid #243049;
+    border-radius: .5rem;
+    padding: .55rem .75rem;
+    color: #e5e7eb;
+    font-variant-numeric: tabular-nums;
+    transition: border-color .15s, box-shadow .15s;
+  }
+  .field:focus { outline: none; border-color: #22d3ee; box-shadow: 0 0 0 3px rgba(34,211,238,.18); }
+  .field.param { border-color: rgba(167,139,250,.45); }
+  .field.param:focus { border-color: #a78bfa; box-shadow: 0 0 0 3px rgba(167,139,250,.2); }
+  input[type=number]::-webkit-inner-spin-button { opacity: .4; }
+  .tab-btn { position: relative; white-space: nowrap; transition: color .15s, background .15s; }
+  .tab-btn.active { color: #22d3ee; background: rgba(34,211,238,.08); }
+  .tab-btn.active::after {
+    content: ''; position: absolute; left: 12%; right: 12%; bottom: -1px; height: 2px;
+    background: linear-gradient(90deg, transparent, #22d3ee, transparent);
+    box-shadow: 0 0 10px #22d3ee;
+  }
+  .result-val { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-variant-numeric: tabular-nums; }
+  .scrollbar-none::-webkit-scrollbar { display: none; }
+  .scrollbar-none { scrollbar-width: none; }
+  .fade-in { animation: fadeIn .25s ease; }
+  @keyframes fadeIn { from { opacity: 0; transform: translateY(4px);} to { opacity: 1; transform: none; } }
+</style>
+</head>
+<body class="text-gray-200 grid-bg">
+
+<div class="max-w-5xl mx-auto px-3 sm:px-6 py-5 sm:py-8">
+
+  <!-- Header -->
+  <header class="mb-5 sm:mb-7">
+    <div class="flex items-center gap-3">
+      <div class="w-10 h-10 rounded-lg bg-gradient-to-br from-neon-cyan to-neon-violet flex items-center justify-center shadow-[0_0_24px_rgba(34,211,238,.45)]">
+        <svg viewBox="0 0 24 24" class="w-6 h-6 text-space-950" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M9 3h6M10 3v6.5L4.5 19a1.5 1.5 0 0 0 1.3 2.2h12.4a1.5 1.5 0 0 0 1.3-2.2L14 9.5V3"/><path d="M7 15h10"/>
+        </svg>
+      </div>
+      <div>
+        <h1 class="text-xl sm:text-2xl font-bold tracking-wide text-white">深空當鋪：化學與水處理計算輔助器</h1>
+        <p class="text-xs sm:text-sm text-gray-400">Probably Stolen · 可能是偷的 — 即時運算 · 參數自動儲存 · 精度 0.001</p>
+      </div>
+    </div>
+  </header>
+
+  <!-- Tabs -->
+  <nav class="glass rounded-xl mb-4 overflow-x-auto scrollbar-none">
+    <div class="flex min-w-max border-b border-space-600/60">
+      <button class="tab-btn active flex-1 px-4 py-3 text-sm font-medium text-gray-400 hover:text-gray-200" data-tab="tab1">💧 淨水器產能</button>
+      <button class="tab-btn flex-1 px-4 py-3 text-sm font-medium text-gray-400 hover:text-gray-200" data-tab="tab2">🐟 養魚洗水 / 純酸</button>
+      <button class="tab-btn flex-1 px-4 py-3 text-sm font-medium text-gray-400 hover:text-gray-200" data-tab="tab3">🧪 高精度稀釋</button>
+      <button class="tab-btn flex-1 px-4 py-3 text-sm font-medium text-gray-400 hover:text-gray-200" data-tab="tab4">⚗️ 奧克莫吸提純</button>
+    </div>
+  </nav>
+
+  <!-- ============ TAB 1 ============ -->
+  <section id="tab1" class="tab-panel fade-in">
+    <div class="grid md:grid-cols-5 gap-4">
+      <div class="md:col-span-3 glass rounded-xl p-4 sm:p-5">
+        <h2 class="text-base font-semibold text-neon-cyan mb-3 flex items-center gap-2">📥 輸入數值</h2>
+        <div class="grid sm:grid-cols-2 gap-3">
+          <label class="block"><span class="text-xs text-gray-400">水箱總水量 (mL)</span>
+            <input type="number" step="0.001" class="field mt-1" id="t1_volume" value="5000"></label>
+          <label class="block"><span class="text-xs text-gray-400">當前水質 (%)</span>
+            <input type="number" step="0.001" class="field mt-1" id="t1_curQ" value="40"></label>
+          <label class="block"><span class="text-xs text-gray-400">目標水質 (%)</span>
+            <input type="number" step="0.001" class="field mt-1" id="t1_tgtQ" value="100"></label>
+          <label class="block"><span class="text-xs text-gray-400">淨水器性能加成 (%)</span>
+            <input type="number" step="0.001" class="field mt-1" id="t1_perf" value="0"></label>
+          <label class="block"><span class="text-xs text-gray-400">淨水器品質加成 (%)</span>
+            <input type="number" step="0.001" class="field mt-1" id="t1_qual" value="0"></label>
+        </div>
+
+        <div class="mt-5 pt-4 border-t border-space-600/60">
+          <h3 class="text-sm font-semibold text-neon-violet mb-2 flex items-center gap-2">⚙️ 可調隱藏參數 <span class="text-[10px] text-gray-500 font-normal">(自動儲存)</span></h3>
+          <div class="grid sm:grid-cols-2 gap-3">
+            <label class="block"><span class="text-xs text-gray-400">基礎每小時淨化速度 (mL/hr)</span>
+              <input type="number" step="0.001" class="field param mt-1" id="t1_baseRate" data-param value="250"></label>
+            <label class="block"><span class="text-xs text-gray-400">過夜總時數 (hr)</span>
+              <input type="number" step="0.001" class="field param mt-1" id="t1_hours" data-param value="8"></label>
+          </div>
+        </div>
+      </div>
+
+      <div class="md:col-span-2 glass rounded-xl p-4 sm:p-5">
+        <h2 class="text-base font-semibold text-neon-lime mb-3">📊 計算結果</h2>
+        <div class="space-y-3" id="t1_results"></div>
+        <p class="text-[11px] text-gray-500 mt-4 leading-relaxed">
+          模型：有效速度 = 基礎速度 × (1 + 性能%/100) × (1 + 品質%/100)。單夜處理量 = 有效速度 × 時數。將水質提升 Δ% 所需「淨化工作量」= 水量 × Δ%/100 (mL)。
+        </p>
+      </div>
+    </div>
+  </section>
+
+  <!-- ============ TAB 2 ============ -->
+  <section id="tab2" class="tab-panel hidden fade-in">
+    <div class="grid md:grid-cols-2 gap-4">
+      <!-- A -->
+      <div class="glass rounded-xl p-4 sm:p-5">
+        <h2 class="text-base font-semibold text-neon-cyan mb-3">🐟 功能 A：養魚洗水（正算）</h2>
+        <div class="grid sm:grid-cols-2 gap-3">
+          <label class="block"><span class="text-xs text-gray-400">魚缸水量 (mL)</span>
+            <input type="number" step="0.001" class="field mt-1" id="t2_tank" value="750"></label>
+          <label class="block"><span class="text-xs text-gray-400">當前雜質比例 (%)</span>
+            <input type="number" step="0.001" class="field mt-1" id="t2_imp" value="12"></label>
+          <label class="block"><span class="text-xs text-gray-400">蒸發水量 (mL)</span>
+            <input type="number" step="0.001" class="field mt-1" id="t2_evap" value="0"></label>
+          <label class="block"><span class="text-xs text-gray-400">魚隻當前體重 (g)</span>
+            <input type="number" step="0.001" class="field mt-1" id="t2_fishW" value="100"></label>
+        </div>
+        <div class="mt-4 pt-4 border-t border-space-600/60">
+          <h3 class="text-sm font-semibold text-neon-violet mb-2">⚙️ 可調隱藏參數 <span class="text-[10px] text-gray-500 font-normal">(自動儲存)</span></h3>
+          <div class="grid sm:grid-cols-2 gap-3">
+            <label class="block"><span class="text-xs text-gray-400">每吸收 1% 雜質的魚增重係數 (g/%)</span>
+              <input type="number" step="0.001" class="field param mt-1" id="t2_gainCoef" data-param value="1.5"></label>
+            <label class="block"><span class="text-xs text-gray-400">魚單次可吸收雜質上限 (%)</span>
+              <input type="number" step="0.001" class="field param mt-1" id="t2_absorbCap" data-param value="100"></label>
+          </div>
+        </div>
+        <div class="mt-4 space-y-3" id="t2a_results"></div>
+        <p class="text-[11px] text-gray-500 mt-3 leading-relaxed">
+          模型：雜質量 (mL) = 水量 × 雜質%/100。蒸發只減少水量、不減少雜質量，因此雜質比例會上升。魚吸收 min(雜質%, 上限) 的雜質；增重 = 吸收% × 係數。
+        </p>
+      </div>
+
+      <!-- B -->
+      <div class="glass rounded-xl p-4 sm:p-5">
+        <h2 class="text-base font-semibold text-neon-amber mb-3">🧫 功能 B：純酸反推</h2>
+        <div class="grid sm:grid-cols-2 gap-3">
+          <label class="block"><span class="text-xs text-gray-400">目前溶液總量 (mL)</span>
+            <input type="number" step="0.001" class="field mt-1" id="t2_solVol" value="100"></label>
+          <label class="block"><span class="text-xs text-gray-400">當前酸度 (%)</span>
+            <input type="number" step="0.001" class="field mt-1" id="t2_acidPct" value="37.5"></label>
+        </div>
+        <div class="mt-4 pt-4 border-t border-space-600/60">
+          <h3 class="text-sm font-semibold text-neon-violet mb-2">⚙️ 可調隱藏參數 <span class="text-[10px] text-gray-500 font-normal">(自動儲存)</span></h3>
+          <div class="grid sm:grid-cols-2 gap-3">
+            <label class="block"><span class="text-xs text-gray-400">目標酸度 (%)</span>
+              <input type="number" step="0.001" class="field param mt-1" id="t2_acidTarget" data-param value="100"></label>
+            <label class="block"><span class="text-xs text-gray-400">補入純酸濃度 (%)</span>
+              <input type="number" step="0.001" class="field param mt-1" id="t2_stockPct" data-param value="100"></label>
+          </div>
+        </div>
+        <div class="mt-4 space-y-3" id="t2b_results"></div>
+        <p class="text-[11px] text-gray-500 mt-3 leading-relaxed">
+          模型：酸量 = 總量 × 酸度%。<b>蒸發路線</b>：蒸發溶劑使酸度達標，需蒸發 = 總量 − 酸量 ÷ 目標%。<b>補酸路線</b>：加入 x mL 濃度 S 的純酸，使 (酸量 + x·S) / (總量 + x) = 目標%。目標 100% 時補酸路線無解，僅能蒸發全部溶劑。
+        </p>
+      </div>
+    </div>
+  </section>
+
+  <!-- ============ TAB 3 ============ -->
+  <section id="tab3" class="tab-panel hidden fade-in">
+    <div class="grid md:grid-cols-5 gap-4">
+      <div class="md:col-span-3 glass rounded-xl p-4 sm:p-5">
+        <h2 class="text-base font-semibold text-neon-cyan mb-3">🧪 高精度稀釋配比</h2>
+        <div class="mb-3">
+          <span class="text-xs text-gray-400">計算模式</span>
+          <div class="mt-1 grid grid-cols-2 gap-2">
+            <label class="cursor-pointer">
+              <input type="radio" name="t3_mode" value="ratio" class="peer sr-only" checked>
+              <div class="text-center text-sm py-2 rounded-lg border border-space-600 peer-checked:border-neon-cyan peer-checked:text-neon-cyan peer-checked:bg-neon-cyan/10 transition">目標添加比例</div>
+            </label>
+            <label class="cursor-pointer">
+              <input type="radio" name="t3_mode" value="conc" class="peer sr-only">
+              <div class="text-center text-sm py-2 rounded-lg border border-space-600 peer-checked:border-neon-cyan peer-checked:text-neon-cyan peer-checked:bg-neon-cyan/10 transition">目標濃度 (%)</div>
+            </label>
+          </div>
+        </div>
+        <div class="grid sm:grid-cols-2 gap-3">
+          <label class="block"><span class="text-xs text-gray-400">現有溶液體積 (mL)</span>
+            <input type="number" step="0.001" class="field mt-1" id="t3_vol" value="11.187"></label>
+          <label class="block" id="t3_ratioWrap"><span class="text-xs text-gray-400">目標添加比例（溶劑 ÷ 溶液，如 0.037）</span>
+            <input type="number" step="0.001" class="field mt-1" id="t3_ratio" value="0.037"></label>
+          <label class="block hidden" id="t3_concWrap"><span class="text-xs text-gray-400">目標濃度 (%)</span>
+            <input type="number" step="0.001" class="field mt-1" id="t3_tgtConc" value="50"></label>
+          <label class="block t3-conc-only hidden"><span class="text-xs text-gray-400">現有濃度 (%)</span>
+            <input type="number" step="0.001" class="field mt-1" id="t3_curConc" value="100"></label>
+          <label class="block"><span class="text-xs text-gray-400">單次容器容量上限 (mL)</span>
+            <input type="number" step="0.001" class="field mt-1" id="t3_cap" value="50"></label>
+        </div>
+        <div class="mt-4 pt-4 border-t border-space-600/60">
+          <h3 class="text-sm font-semibold text-neon-violet mb-2">⚙️ 可調隱藏參數 <span class="text-[10px] text-gray-500 font-normal">(自動儲存)</span></h3>
+          <div class="grid sm:grid-cols-2 gap-3">
+            <label class="block"><span class="text-xs text-gray-400">量具最小刻度 (μL)</span>
+              <input type="number" step="1" class="field param mt-1" id="t3_minStep" data-param value="1"></label>
+            <label class="block"><span class="text-xs text-gray-400">分次時保留安全餘量 (%)</span>
+              <input type="number" step="0.001" class="field param mt-1" id="t3_margin" data-param value="0"></label>
+          </div>
+        </div>
+      </div>
+      <div class="md:col-span-2 glass rounded-xl p-4 sm:p-5">
+        <h2 class="text-base font-semibold text-neon-lime mb-3">📊 計算結果</h2>
+        <div class="space-y-3" id="t3_results"></div>
+        <div id="t3_steps" class="mt-4"></div>
+        <p class="text-[11px] text-gray-500 mt-4 leading-relaxed">
+          比例模式：加入溶劑 = 體積 × 比例。濃度模式：加入溶劑 = 體積 × (現有% ÷ 目標% − 1)。若混合後總量超過容器上限，會自動產生分次稀釋步驟（每次倒出部分至容器上限內再加溶劑）。
+        </p>
+      </div>
+    </div>
+  </section>
+
+  <!-- ============ TAB 4 ============ -->
+  <section id="tab4" class="tab-panel hidden fade-in">
+    <div class="grid md:grid-cols-5 gap-4">
+      <div class="md:col-span-3 glass rounded-xl p-4 sm:p-5">
+        <h2 class="text-base font-semibold text-neon-cyan mb-3">⚗️ 奧克莫吸稀釋提純</h2>
+        <div class="grid sm:grid-cols-2 gap-3">
+          <label class="block"><span class="text-xs text-gray-400">混合液總體積 (mL)</span>
+            <input type="number" step="0.001" class="field mt-1" id="t4_vol" value="100"></label>
+          <label class="block"><span class="text-xs text-gray-400">奧克莫吸當前占比 (%)</span>
+            <input type="number" step="0.001" class="field mt-1" id="t4_pct" value="60"></label>
+          <label class="block">
+            <span class="text-xs text-gray-400">其他雜質 / 重金屬殘留量</span>
+            <div class="flex gap-2 mt-1">
+              <input type="number" step="0.001" class="field" id="t4_imp" value="5">
+              <select class="field w-24 shrink-0" id="t4_impUnit">
+                <option value="%">%</option>
+                <option value="mL">mL</option>
+              </select>
+            </div>
+          </label>
+        </div>
+        <div class="mt-4 pt-4 border-t border-space-600/60">
+          <h3 class="text-sm font-semibold text-neon-violet mb-2">⚙️ 可調隱藏參數 <span class="text-[10px] text-gray-500 font-normal">(自動儲存)</span></h3>
+          <div class="grid sm:grid-cols-3 gap-3">
+            <label class="block"><span class="text-xs text-gray-400">單次稀釋倍率 (×)</span>
+              <input type="number" step="0.001" class="field param mt-1" id="t4_factor" data-param value="2"></label>
+            <label class="block"><span class="text-xs text-gray-400">目標提取純度 (%)</span>
+              <input type="number" step="0.001" class="field param mt-1" id="t4_target" data-param value="100"></label>
+            <label class="block"><span class="text-xs text-gray-400">每次提取回收率 (%)</span>
+              <input type="number" step="0.001" class="field param mt-1" id="t4_recovery" data-param value="100"></label>
+          </div>
+        </div>
+      </div>
+      <div class="md:col-span-2 glass rounded-xl p-4 sm:p-5">
+        <h2 class="text-base font-semibold text-neon-lime mb-3">📊 計算結果</h2>
+        <div class="space-y-3" id="t4_results"></div>
+        <div id="t4_steps" class="mt-4"></div>
+        <p class="text-[11px] text-gray-500 mt-4 leading-relaxed">
+          模型：每次稀釋將總量乘以倍率 f（加入 (f−1)×當前體積 的溶劑），雜質相對奧克莫吸的濃度隨之以 1/f 衰減；當「奧克莫吸 ÷ (奧克莫吸 + 殘留雜質)」≥ 目標純度（或雜質低於 0.001 mL 閾值）即停止。最終體積 = 奧克莫吸量 × 回收率^次數。
+        </p>
+      </div>
+    </div>
+  </section>
+
+  <footer class="mt-6 flex flex-col sm:flex-row items-center justify-between gap-2 text-[11px] text-gray-500">
+    <span>所有輸入與參數皆即時計算並儲存在瀏覽器 localStorage，清除資料不影響遊戲。</span>
+    <button id="resetBtn" class="px-3 py-1.5 rounded-md border border-neon-rose/40 text-neon-rose hover:bg-neon-rose/10 transition">重設所有參數為預設值</button>
+  </footer>
+</div>
+
+<script>
+(() => {
+  'use strict';
+  const STORAGE_KEY = 'probablyStolen.chemTool.v1';
+  const $ = (id) => document.getElementById(id);
+  const num = (id) => { const v = parseFloat($(id).value); return Number.isFinite(v) ? v : 0; };
+  const r3 = (x) => Math.round((x + Number.EPSILON) * 1000) / 1000;
+  const f3 = (x) => Number.isFinite(x) ? r3(x).toLocaleString('zh-Hant', { minimumFractionDigits: 3, maximumFractionDigits: 3 }) : '—';
+  const fmtTime = (hrs) => {
+    if (!Number.isFinite(hrs) || hrs < 0) return '—';
+    const totalMin = Math.round(hrs * 60);
+    const h = Math.floor(totalMin / 60), m = totalMin % 60;
+    return `${h} 小時 ${m} 分（${f3(hrs)} hr）`;
+  };
+  const esc = (s) => String(s).replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+
+  const row = (label, value, unit = '', tone = 'text-white', note = '') => `
+    <div class="rounded-lg bg-space-900/70 border border-space-600/50 px-3 py-2.5">
+      <div class="text-[11px] text-gray-400">${label}</div>
+      <div class="result-val text-lg sm:text-xl font-semibold ${tone}">${value} <span class="text-xs text-gray-400 font-normal">${unit}</span></div>
+      ${note ? `<div class="text-[11px] text-gray-500 mt-0.5">${note}</div>` : ''}
+    </div>`;
+  const warn = (msg) => `<div class="rounded-lg border border-neon-rose/40 bg-neon-rose/10 text-neon-rose text-xs px-3 py-2">⚠ ${msg}</div>`;
+  const okMsg = (msg) => `<div class="rounded-lg border border-neon-lime/40 bg-neon-lime/10 text-neon-lime text-xs px-3 py-2">✔ ${msg}</div>`;
+  const stepsBlock = (title, steps) => !steps.length ? '' : `
+    <div class="rounded-lg border border-neon-amber/30 bg-neon-amber/5 p-3">
+      <div class="text-xs font-semibold text-neon-amber mb-2">${title}</div>
+      <ol class="space-y-1.5 text-xs text-gray-300 list-decimal list-inside">${steps.map(s => `<li>${s}</li>`).join('')}</ol>
+    </div>`;
+
+  /* ---------- persistence ---------- */
+  const state = (() => { try { return JSON.parse(localStorage.getItem(STORAGE_KEY)) || {}; } catch { return {}; } })();
+  const save = () => { try { localStorage.setItem(STORAGE_KEY, JSON.stringify(state)); } catch {} };
+  const defaults = {};
+  document.querySelectorAll('input, select').forEach(el => {
+    if (!el.id && el.type !== 'radio') return;
+    const key = el.type === 'radio' ? `radio:${el.name}` : el.id;
+    if (el.type === 'radio') { if (el.checked) defaults[key] = el.value; }
+    else defaults[key] = el.value;
+    if (key in state) {
+      if (el.type === 'radio') el.checked = el.value === state[key];
+      else el.value = state[key];
+    }
+  });
+  document.addEventListener('input', (e) => {
+    const el = e.target;
+    if (!(el instanceof HTMLInputElement || el instanceof HTMLSelectElement)) return;
+    const key = el.type === 'radio' ? `radio:${el.name}` : el.id;
+    if (!key) return;
+    state[key] = el.value;
+    save();
+    calcAll();
+  });
+  document.addEventListener('change', (e) => { if (e.target.type === 'radio' || e.target.tagName === 'SELECT') { const key = e.target.type === 'radio' ? `radio:${e.target.name}` : e.target.id; state[key] = e.target.value; save(); calcAll(); } });
+
+  $('resetBtn').addEventListener('click', () => {
+    if (!confirm('確定要將所有輸入與隱藏參數重設為預設值？')) return;
+    Object.keys(defaults).forEach(key => {
+      if (key.startsWith('radio:')) {
+        document.querySelectorAll(`input[name="${key.slice(6)}"]`).forEach(r => r.checked = r.value === defaults[key]);
+      } else $(key).value = defaults[key];
+      delete state[key];
+    });
+    save(); calcAll();
+  });
+
+  /* ---------- tabs ---------- */
+  const tabs = document.querySelectorAll('.tab-btn');
+  const showTab = (id) => {
+    tabs.forEach(b => b.classList.toggle('active', b.dataset.tab === id));
+    document.querySelectorAll('.tab-panel').forEach(p => {
+      const on = p.id === id;
+      p.classList.toggle('hidden', !on);
+      if (on) { p.classList.remove('fade-in'); void p.offsetWidth; p.classList.add('fade-in'); }
+    });
+    state['__tab'] = id; save();
+  };
+  tabs.forEach(b => b.addEventListener('click', () => showTab(b.dataset.tab)));
+  if (state['__tab'] && $(state['__tab'])) showTab(state['__tab']);
+
+  /* ---------- Tab 1 ---------- */
+  function calcTab1() {
+    const vol = num('t1_volume'), cur = num('t1_curQ'), tgt = num('t1_tgtQ');
+    const perf = num('t1_perf'), qual = num('t1_qual');
+    const base = num('t1_baseRate'), hours = num('t1_hours');
+    const rate = base * (1 + perf / 100) * (1 + qual / 100);
+    const nightCap = rate * hours;
+    const delta = tgt - cur;
+    const work = vol * Math.max(delta, 0) / 100;
+    const timeNeeded = rate > 0 ? work / rate : Infinity;
+    // Volume that can be fully processed (to target) in one night
+    const suggested = delta > 0 ? Math.min(vol, nightCap * 100 / delta) : vol;
+    const out = [];
+    out.push(row('有效淨化速度', f3(rate), 'mL/hr', 'text-neon-cyan'));
+    out.push(row('單夜最大處理量', f3(nightCap), 'mL', 'text-neon-lime', `${f3(hours)} 小時連續運作`));
+    out.push(row('建議單次倒入水量', f3(suggested), 'mL', 'text-neon-amber', delta > 0 ? `以一夜內將水質由 ${f3(cur)}% 提升至 ${f3(tgt)}% 為準` : '目標水質已達成，可全部倒入'));
+    out.push(row('所需淨化工作量', f3(work), 'mL·等效', 'text-white'));
+    out.push(row('達成目標水質預估時間', fmtTime(timeNeeded), '', 'text-white',
+      Number.isFinite(timeNeeded) ? (timeNeeded <= hours ? `✔ 一夜內可完成（餘裕 ${f3(hours - timeNeeded)} hr）` : `需約 ${f3(timeNeeded / hours)} 個過夜週期`) : ''));
+    if (rate <= 0) out.unshift(warn('淨化速度為 0，請檢查基礎速度與加成參數。'));
+    if (delta <= 0) out.unshift(okMsg('當前水質已達到或超過目標。'));
+    if (tgt > 100 || cur < 0) out.unshift(warn('水質百分比應介於 0 ~ 100。'));
+    $('t1_results').innerHTML = out.join('');
+  }
+
+  /* ---------- Tab 2 ---------- */
+  function calcTab2A() {
+    const tank = num('t2_tank'), imp = num('t2_imp'), evap = num('t2_evap'), fishW = num('t2_fishW');
+    const coef = num('t2_gainCoef'), cap = num('t2_absorbCap');
+    const impVol = tank * imp / 100;
+    const remainWater = tank - evap;
+    const out = [];
+    if (remainWater <= 0) {
+      out.push(warn('蒸發量 ≥ 魚缸水量，缸內無水。'));
+      $('t2a_results').innerHTML = out.join(''); return;
+    }
+    const impAfterEvap = impVol / remainWater * 100;             // % after evaporation
+    const absorbed = Math.min(impAfterEvap, Math.max(cap, 0));    // % absorbed by fish
+    const gain = absorbed * coef;
+    const remainImpPct = impAfterEvap - absorbed;
+    const remainImpVol = remainWater * remainImpPct / 100;
+    out.push(row('蒸發後水量 / 雜質比例', `${f3(remainWater)} mL · ${f3(impAfterEvap)}%`, '', 'text-white', `雜質量維持 ${f3(impVol)} mL，比例因蒸發上升`));
+    out.push(row('魚隻吸收雜質', f3(absorbed), '%', 'text-neon-cyan'));
+    out.push(row('魚隻預估增重', `+${f3(gain)}`, 'g', 'text-neon-lime', `預估體重 ${f3(fishW + gain)} g`));
+    out.push(row('剩餘雜質', `${f3(remainImpPct)}% · ${f3(remainImpVol)} mL`, '', remainImpPct > 0 ? 'text-neon-amber' : 'text-neon-lime', remainImpPct > 0 ? '尚需再次洗水' : '水已洗淨'));
+    $('t2a_results').innerHTML = out.join('');
+  }
+
+  function calcTab2B() {
+    const vol = num('t2_solVol'), pct = num('t2_acidPct');
+    const target = num('t2_acidTarget'), stock = num('t2_stockPct');
+    const acid = vol * pct / 100;
+    const solvent = vol - acid;
+    const out = [];
+    out.push(row('目前純酸含量 / 溶劑', `${f3(acid)} mL · ${f3(solvent)} mL`, '', 'text-white'));
+    if (pct >= target) {
+      out.push(okMsg(`當前酸度 ${f3(pct)}% 已達目標 ${f3(target)}%。`));
+      if (pct > target && target > 0) {
+        const addSolvent = acid * 100 / target - vol;
+        out.push(row('若需降至目標：補入溶劑', f3(addSolvent), 'mL', 'text-neon-cyan', `稀釋後總量 ${f3(vol + addSolvent)} mL`));
+      }
+    } else {
+      if (target > 0) {
+        const evapNeeded = vol - acid * 100 / target;
+        out.push(row('蒸發路線：需蒸發溶劑', f3(evapNeeded), 'mL', 'text-neon-amber', `剩餘 ${f3(vol - evapNeeded)} mL，酸度 ${f3(target)}%`));
+      }
+      if (stock > target) {
+        const addAcid = vol * (target - pct) / (stock - target);
+        out.push(row('補酸路線：需補入純酸', f3(addAcid), 'mL', 'text-neon-cyan', `濃度 ${f3(stock)}% 純酸 → 總量 ${f3(vol + addAcid)} mL`));
+      } else {
+        out.push(warn(`補入純酸濃度 (${f3(stock)}%) 未高於目標酸度 (${f3(target)}%)，補酸路線無解；${target >= 100 ? '目標 100% 僅能蒸發掉全部溶劑 ' + f3(solvent) + ' mL。' : '請改用蒸發路線。'}`));
+      }
+    }
+    $('t2b_results').innerHTML = out.join('');
+  }
+
+  /* ---------- Tab 3 ---------- */
+  function syncTab3Mode() {
+    const mode = document.querySelector('input[name="t3_mode"]:checked')?.value || 'ratio';
+    $('t3_ratioWrap').classList.toggle('hidden', mode !== 'ratio');
+    $('t3_concWrap').classList.toggle('hidden', mode !== 'conc');
+    document.querySelectorAll('.t3-conc-only').forEach(el => el.classList.toggle('hidden', mode !== 'conc'));
+    return mode;
+  }
+  function calcTab3() {
+    const mode = syncTab3Mode();
+    const vol = num('t3_vol'), cap = num('t3_cap');
+    const minStepUL = Math.max(num('t3_minStep'), 0);
+    const margin = Math.min(Math.max(num('t3_margin'), 0), 99);
+    const usableCap = cap * (1 - margin / 100);
+    const out = [];
+    let addVol, desc;
+    if (mode === 'ratio') {
+      const ratio = num('t3_ratio');
+      addVol = vol * ratio;
+      desc = `${f3(vol)} mL × ${ratio.toFixed(3)}`;
+    } else {
+      const cur = num('t3_curConc'), tgt = num('t3_tgtConc');
+      if (tgt <= 0) { $('t3_results').innerHTML = warn('目標濃度需 > 0。'); $('t3_steps').innerHTML = ''; return; }
+      if (tgt > cur) { $('t3_results').innerHTML = warn('目標濃度高於現有濃度，加溶劑無法提高濃度（請用蒸發或補原液）。'); $('t3_steps').innerHTML = ''; return; }
+      addVol = vol * (cur / tgt - 1);
+      desc = `${f3(vol)} mL × (${f3(cur)} ÷ ${f3(tgt)} − 1)`;
+    }
+    const total = vol + addVol;
+    const roundedUL = minStepUL > 0 ? Math.round(addVol * 1000 / minStepUL) * minStepUL : addVol * 1000;
+    out.push(row('精確需加入溶劑 / 純水', f3(addVol), 'mL', 'text-neon-cyan', desc));
+    out.push(row('同值（微升）', f3(addVol * 1000), 'μL', 'text-neon-lime',
+      minStepUL > 0 && Math.abs(roundedUL - addVol * 1000) > 1e-9 ? `依刻度 ${minStepUL} μL 取整 → ${f3(roundedUL)} μL（誤差 ${f3(roundedUL - addVol * 1000)} μL）` : ''));
+    out.push(row('稀釋後總體積', f3(total), 'mL', 'text-white', mode === 'ratio' ? `最終比例 溶劑:溶液 = ${f3(addVol)} : ${f3(vol)}` : `最終濃度 ${f3(num('t3_curConc') * vol / total)}%`));
+
+    // staged dilution
+    const steps = [];
+    if (cap <= 0) {
+      out.push(warn('容器上限需 > 0。'));
+    } else if (total > usableCap + 1e-9) {
+      out.unshift(warn(`稀釋後總體積 ${f3(total)} mL 超過容器可用上限 ${f3(usableCap)} mL，請依下方分次步驟操作。`));
+      // Strategy: keep the same mixing ratio (solvent per mL solution) but process in batches of solution.
+      const ratioPerML = vol > 0 ? addVol / vol : 0;
+      const batchSolution = usableCap / (1 + ratioPerML);
+      const nBatches = Math.ceil(vol / batchSolution - 1e-9);
+      let remaining = vol, i = 1;
+      while (remaining > 1e-9 && i <= nBatches) {
+        const take = Math.min(batchSolution, remaining);
+        const add = take * ratioPerML;
+        steps.push(`取 <b class="text-white">${f3(take)} mL</b> 溶液，加入 <b class="text-neon-cyan">${f3(add)} mL</b>（${f3(add * 1000)} μL）溶劑 → 批次總量 ${f3(take + add)} mL`);
+        remaining -= take; i++;
+      }
+      steps.push(`完成 ${nBatches} 批後合併（或分開存放），總溶劑用量仍為 <b class="text-neon-cyan">${f3(addVol)} mL</b>。`);
+    } else {
+      out.push(okMsg(`總體積 ${f3(total)} mL 在容器上限 ${f3(usableCap)} mL 內，可一次完成。`));
+    }
+    $('t3_results').innerHTML = out.join('');
+    $('t3_steps').innerHTML = stepsBlock(`分次稀釋步驟（容器上限 ${f3(cap)} mL${margin ? `，餘量 ${f3(margin)}%` : ''}）`, steps);
+  }
+
+  /* ---------- Tab 4 ---------- */
+  function calcTab4() {
+    const vol = num('t4_vol'), pct = num('t4_pct'), impIn = num('t4_imp');
+    const unit = $('t4_impUnit').value;
+    const factor = num('t4_factor'), target = Math.min(num('t4_target'), 100), recovery = Math.min(Math.max(num('t4_recovery'), 0), 100) / 100;
+    const okmo = vol * pct / 100;
+    const impurity = unit === '%' ? vol * impIn / 100 : impIn;
+    const out = [], steps = [];
+    if (okmo <= 0) { $('t4_results').innerHTML = warn('奧克莫吸含量為 0，無法提純。'); $('t4_steps').innerHTML = ''; return; }
+    if (factor <= 1) { $('t4_results').innerHTML = warn('單次稀釋倍率需 > 1。'); $('t4_steps').innerHTML = ''; return; }
+    const purity0 = okmo / (okmo + impurity) * 100;
+    out.push(row('奧克莫吸含量 / 雜質量', `${f3(okmo)} mL · ${f3(impurity)} mL`, '', 'text-white', `初始相對純度 ${f3(purity0)}%`));
+
+    // Iterate dilution: impurity concentration relative to okmo decays by 1/factor per pass; threshold 0.001 mL
+    const THRESH = 0.001, MAX_PASSES = 200;
+    let curVol = vol, curImp = impurity, totalSolvent = 0, passes = 0;
+    const purity = () => okmo / (okmo + curImp) * 100;
+    while (passes < MAX_PASSES && purity() < target - 1e-9 && curImp > THRESH) {
+      const add = curVol * (factor - 1);
+      totalSolvent += add; curVol *= factor; curImp /= factor; passes++;
+      if (passes <= 12) steps.push(`第 ${passes} 次：加入 <b class="text-neon-cyan">${f3(add)} mL</b> 溶劑 → 總量 ${f3(curVol)} mL，殘留雜質 ${f3(curImp)} mL，純度 ${f3(purity())}%`);
+    }
+    if (passes > 12) steps.push(`…（略去後續 ${passes - 12} 次，最終總量 ${f3(curVol)} mL）`);
+    const reached = purity() >= target - 1e-9 || curImp <= THRESH;
+    const finalOkmo = okmo * Math.pow(recovery, passes);
+    out.push(row('建議稀釋次數', String(passes), '次', 'text-neon-amber', reached ? `達成純度 ${f3(Math.max(purity(), curImp <= THRESH ? target : 0))}%` : `達 ${MAX_PASSES} 次上限仍未達標`));
+    out.push(row('分離雜質所需純水 / 溶劑總體積', f3(totalSolvent), 'mL', 'text-neon-cyan', `稀釋後總量 ${f3(curVol)} mL`));
+    out.push(row(`最終可提取「${f3(target)}% 純奧克莫吸」`, f3(finalOkmo), 'mL', 'text-neon-lime',
+      recovery < 1 ? `回收率 ${f3(recovery * 100)}% ^ ${passes} 次` : '回收率 100%，無損耗'));
+    out.push(row('最終殘留雜質', f3(curImp), 'mL', curImp <= THRESH ? 'text-neon-lime' : 'text-neon-amber', curImp <= THRESH ? '低於 0.001 mL 偵測閾值' : ''));
+    if (purity0 >= target) out.unshift(okMsg('初始純度已達目標，無需稀釋。'));
+    $('t4_results').innerHTML = out.join('');
+    $('t4_steps').innerHTML = stepsBlock('稀釋步驟', steps);
+  }
+
+  function calcAll() {
+    try { calcTab1(); } catch (e) { $('t1_results').innerHTML = warn(esc(e.message)); }
+    try { calcTab2A(); calcTab2B(); } catch (e) { $('t2a_results').innerHTML = warn(esc(e.message)); }
+    try { calcTab3(); } catch (e) { $('t3_results').innerHTML = warn(esc(e.message)); }
+    try { calcTab4(); } catch (e) { $('t4_results').innerHTML = warn(esc(e.message)); }
+  }
+  calcAll();
+})();
+</script>
+</body>
+</html>
