@@ -139,29 +139,42 @@
     <div class="grid md:grid-cols-2 gap-4">
       <!-- A -->
       <div class="glass rounded-xl p-4 sm:p-5">
-        <h2 class="text-base font-semibold text-neon-cyan mb-3">🐟 功能 A：養魚洗水（正算）</h2>
+        <h2 class="text-base font-semibold text-neon-cyan mb-3">🐟 功能 A：溝渠羅非魚洗水（RAS 循環水產養殖）</h2>
         <div class="grid sm:grid-cols-2 gap-3">
-          <label class="block"><span class="text-xs text-gray-400">魚缸水量 (mL)</span>
-            <input type="number" step="0.001" class="field mt-1" id="t2_tank" value="750"></label>
-          <label class="block"><span class="text-xs text-gray-400">當前雜質比例 (%)</span>
-            <input type="number" step="0.001" class="field mt-1" id="t2_imp" value="12"></label>
-          <label class="block"><span class="text-xs text-gray-400">蒸發水量 (mL)</span>
-            <input type="number" step="0.001" class="field mt-1" id="t2_evap" value="0"></label>
-          <label class="block"><span class="text-xs text-gray-400">魚隻當前體重 (g)</span>
-            <input type="number" step="0.001" class="field mt-1" id="t2_fishW" value="100"></label>
+          <label class="block"><span class="text-xs text-gray-400">缸內液體總量 (mL，含試劑)</span>
+            <input type="number" step="0.001" class="field mt-1" id="t2_vol" value="750"></label>
+          <label class="block"><span class="text-xs text-gray-400">污染物濃度 (%)：重金屬 + 化學 + 物理</span>
+            <input type="number" step="0.001" class="field mt-1" id="t2_pct" value="2"></label>
+          <label class="block"><span class="text-xs text-gray-400">魚的階段</span>
+            <select class="field mt-1" id="t2_stage">
+              <option value="50">幼魚 Juvenile · 50 g · 第 3 天起</option>
+              <option value="200">亞成魚 Adolescent · 200 g · 第 6 天起</option>
+              <option value="450" selected>成魚 Adult · 450 g · 第 10 天起</option>
+              <option value="600">老魚 Elder · 600 g · 第 16 天起</option>
+              <option value="custom">自訂總體重</option>
+            </select></label>
+          <label class="block" id="t2_fishNWrap"><span class="text-xs text-gray-400">魚隻數量</span>
+            <input type="number" step="1" min="0" class="field mt-1" id="t2_fishN" value="1"></label>
+          <label class="block hidden" id="t2_customWWrap"><span class="text-xs text-gray-400">魚隻總體重 (g)</span>
+            <input type="number" step="0.001" min="0" class="field mt-1" id="t2_customW" value="450"></label>
+          <label class="block"><span class="text-xs text-gray-400">目標污染物濃度 (%)</span>
+            <input type="number" step="0.001" min="0" class="field mt-1" id="t2_target" value="0.25"></label>
         </div>
         <div class="mt-4 pt-4 border-t border-space-600/60">
           <h3 class="text-sm font-semibold text-neon-violet mb-2">⚙️ 可調隱藏參數 <span class="text-[10px] text-gray-500 font-normal">(自動儲存)</span></h3>
-          <div class="grid sm:grid-cols-2 gap-3">
-            <label class="block"><span class="text-xs text-gray-400">每吸收 1% 雜質的魚增重係數 (g/%)</span>
-              <input type="number" step="0.001" class="field param mt-1" id="t2_gainCoef" data-param value="1.5"></label>
-            <label class="block"><span class="text-xs text-gray-400">魚單次可吸收雜質上限 (%)</span>
-              <input type="number" step="0.001" class="field param mt-1" id="t2_absorbCap" data-param value="100"></label>
+          <div class="grid sm:grid-cols-3 gap-3">
+            <label class="block"><span class="text-xs text-gray-400">每 100 g 每晚淨化量 (mL)</span>
+              <input type="number" step="0.001" class="field param mt-1" id="t2_cleanRate" data-param value="0.5"></label>
+            <label class="block"><span class="text-xs text-gray-400">魚無法再降低的殘留下限 (%)</span>
+              <input type="number" step="0.001" class="field param mt-1" id="t2_floor" data-param value="0.25"></label>
+            <label class="block"><span class="text-xs text-gray-400">每 100 g 每晚廢物量 (mL)</span>
+              <input type="number" step="0.001" class="field param mt-1" id="t2_wasteRate" data-param value="0.5"></label>
           </div>
         </div>
         <div class="mt-4 space-y-3" id="t2a_results"></div>
+        <div id="t2a_steps" class="mt-3"></div>
         <p class="text-[11px] text-gray-500 mt-3 leading-relaxed">
-          模型：雜質量 (mL) = 水量 × 雜質%/100。蒸發只減少水量、不減少雜質量，因此雜質比例會上升。魚吸收 min(雜質%, 上限) 的雜質；增重 = 吸收% × 係數。
+          模型（wiki.gg 資料拆解）：溝渠羅非魚每晚移除 <b>0.5 mL / 100 g</b> 的重金屬、化學與物理污染物，殘留低於 <b>0.25%</b> 後不再吸收；每晚另產生 0.5 mL / 100 g 有機廢物（取代同體積的水，濾心可轉回水；溝渠羅非魚本身不怕廢物）。需水量：幼魚 100 / 亞成 350 / 成魚 750 / 老魚 1000 mL；缸內液體 &lt; 需水量一半全數死亡，不足部分按比例扣血。魚把缸內所有液體（含試劑）都算成水；酸與鹼不可同缸。玩家實測另指出可能要成魚（第 10 天）才開始淨化。
         </p>
       </div>
 
@@ -248,42 +261,43 @@
       <div class="md:col-span-3 space-y-4">
         <!-- Recipe card -->
         <div class="glass rounded-xl p-4 sm:p-5">
-          <h2 class="text-base font-semibold text-neon-cyan mb-3">🧑‍🔬 化學師配方卡 <span class="text-[10px] text-gray-500 font-normal">原版 · 不含 Workshop mod</span></h2>
+          <h2 class="text-base font-semibold text-neon-cyan mb-3">🧑‍🔬 化學師配方卡 <span class="text-[10px] text-gray-500 font-normal">原版 · 不含 Workshop mod · 名稱依遊戲內譯名</span></h2>
           <label class="block"><span class="text-xs text-gray-400">選擇配方</span>
             <select class="field mt-1" id="t4_recipe">
-              <option value="dream">夢境粉塵 Dream Dust（入門）</option>
-              <option value="nightmare">夢魘粉塵 Nightmare Dust</option>
-              <option value="caffeine">咖啡因錠 Caffeine Pills</option>
-              <option value="phanta">Phanta 錠（高溫 · 受管制前驅物）</option>
-              <option value="nomore">Nomore 注射劑（劇情解鎖）</option>
-              <option value="acidbase">高純度酸 / 鹼（中間原料）</option>
+              <option value="dream">一小瓶「夢塵」 Dream Dust</option>
+              <option value="nightmare">一小瓶「夢魘塵」 Nightmare Dust</option>
+              <option value="caffeine">咖啡因藥片 Caffeine Pill</option>
+              <option value="phanta">芬太片 Phanta Pill（管制原料 · 高溫）</option>
+              <option value="nomore">奧克莫吸注射器 Nomore Injector</option>
+              <option value="repack">山奈德片 / 避孕藥（僅能重新包裝）</option>
+              <option value="purify">化學品提純：酸 / 鹼 / N-羥甲基鹼 / 還原劑</option>
             </select></label>
           <div id="t4_card" class="mt-3"></div>
         </div>
 
         <!-- Batch calculator inputs -->
         <div class="glass rounded-xl p-4 sm:p-5">
-          <h2 class="text-base font-semibold text-neon-amber mb-3">⚙️ 批次計算：機台與模組</h2>
+          <h2 class="text-base font-semibold text-neon-amber mb-3">⚙️ 批次產量計算</h2>
           <div class="grid sm:grid-cols-2 gap-3">
-            <label class="block"><span class="text-xs text-gray-400">攪拌機投入總體積 (mL)</span>
-              <input type="number" step="0.001" class="field mt-1" id="t4_vol" value="20"></label>
-            <label class="block"><span class="text-xs text-gray-400">原料起始純度 (%)</span>
+            <label class="block"><span class="text-xs text-gray-400" id="t4_rawLabel">原料量 (mL)</span>
+              <input type="number" step="0.001" class="field mt-1" id="t4_raw" value="27.3"></label>
+            <label class="block"><span class="text-xs text-gray-400">成品活性成分純度 (%)：成型前</span>
               <input type="number" step="0.001" class="field mt-1" id="t4_inPurity" value="100"></label>
-            <label class="block"><span class="text-xs text-gray-400">攪拌機 Blender 模組數</span>
+            <label class="block"><span class="text-xs text-gray-400">攪拌機 Blender 化學模組數</span>
               <select class="field mt-1" id="t4_blender"><option>0</option><option>1</option><option>2</option><option>3</option><option>4</option></select></label>
-            <label class="block"><span class="text-xs text-gray-400">加熱板 Heating Plate 模組數</span>
+            <label class="block"><span class="text-xs text-gray-400">加熱板 Heating Plate 化學模組數</span>
               <select class="field mt-1" id="t4_plate"><option>0</option><option>1</option><option>2</option><option>3</option><option>4</option></select></label>
-            <label class="block"><span class="text-xs text-gray-400">成品機 Chem Finisher 模組數</span>
+            <label class="block"><span class="text-xs text-gray-400">化學製劑成型機 Chem Finisher 模組數</span>
               <select class="field mt-1" id="t4_finisher"><option>0</option><option>1</option><option>2</option><option>3</option><option>4</option></select></label>
-            <label class="block"><span class="text-xs text-gray-400">反推：目標瓶數 (瓶)</span>
+            <label class="block"><span class="text-xs text-gray-400">反推：目標成品數 (瓶 / 片 / 支)</span>
               <input type="number" step="1" min="0" class="field mt-1" id="t4_wantVials" value="10"></label>
           </div>
           <div class="mt-4 pt-4 border-t border-space-600/60">
             <h3 class="text-sm font-semibold text-neon-violet mb-2">⚙️ 可調隱藏參數 <span class="text-[10px] text-gray-500 font-normal">(自動儲存)</span></h3>
             <div class="grid sm:grid-cols-2 gap-3">
-              <label class="block"><span class="text-xs text-gray-400">每瓶體積覆寫 (mL，0 = 依配方卡)</span>
-                <input type="number" step="0.001" min="0" class="field param mt-1" id="t4_vialOverride" data-param value="0"></label>
-              <label class="block"><span class="text-xs text-gray-400">成品基礎售價 (credits，0 = 不估價)</span>
+              <label class="block"><span class="text-xs text-gray-400">反應產率覆寫 (%，0 = 依配方卡)</span>
+                <input type="number" step="0.001" min="0" class="field param mt-1" id="t4_yieldOverride" data-param value="0"></label>
+              <label class="block"><span class="text-xs text-gray-400">單件基礎售價 (credits，0 = 用 wiki 參考價)</span>
                 <input type="number" step="0.001" min="0" class="field param mt-1" id="t4_basePrice" data-param value="0"></label>
             </div>
           </div>
@@ -296,17 +310,17 @@
           <div class="space-y-3" id="t4_results"></div>
           <div id="t4_steps" class="mt-4"></div>
           <p class="text-[11px] text-gray-500 mt-4 leading-relaxed">
-            模型：攪拌後體積 = 投入 × (1 − 攪拌機損耗%)；最終純度 = 起始純度 − 成品機污染%（百分點）。損耗 0/1/2/3/4 模組 = 35/20/10/5/0%；污染 = 12/6/3/1/0%。純度等級：≥99 Lab Pure +135%、90–99 Pharma +85%、80–90 Near-Pharma +40%、60–80 Street 0%、45–60 Cut −45%、30–45 Junk −75%、&lt;30 Starch −95%。數據來源：社群 wiki，build 1.0.0.6，版本更新可能變動。
+            模型（wiki.gg，自 Steam build 26556045 程式碼拆解）：攪拌後糊量 = 原料 × (1 − 攪拌損耗)，損耗 0–4 模組 = 35/20/10/5/0%；活性成分 = 糊量 × 反應產率；成型機以物理污染物取代 12/6/3/1/0% 體積，最終純度 = 成型前純度 × (1 − 污染%)，故純度上限 88/94/97/99/100%。等級倍率：Lab Pure ≥99% ×2.35、Pharma ≥90% ×1.85、Near Pharma ≥80% ×1.40、Street ≥60% ×1、Cut ≥45% ×0.55、Junk ≥30% ×0.25、Starch ×0.05。選錯成型配方一律 Starch。
           </p>
         </div>
 
         <div class="glass rounded-xl p-4 sm:p-5">
           <h2 class="text-base font-semibold text-neon-rose mb-3">🌡️ 溫度速查表</h2>
           <table class="w-full text-xs">
-            <thead><tr class="text-gray-400 text-left border-b border-space-600/60"><th class="py-1.5 pr-2 font-medium">成分 / 產物</th><th class="py-1.5 pr-2 font-medium">安全範圍</th><th class="py-1.5 font-medium">失敗情形</th></tr></thead>
+            <thead><tr class="text-gray-400 text-left border-b border-space-600/60"><th class="py-1.5 pr-2 font-medium">成分</th><th class="py-1.5 pr-2 font-medium">溫度節點</th><th class="py-1.5 font-medium">說明</th></tr></thead>
             <tbody class="text-gray-300" id="t4_tempTable"></tbody>
           </table>
-          <p class="text-[11px] text-gray-500 mt-3 leading-relaxed">加熱板：0 模組固定 99°C；1 模組上限提高到 160°C；2 模組可自訂溫度；3–4 模組加熱更快。加熱板顯示溫度 ≠ 混合液實際溫度，請以產物狀態與配方卡為準。</p>
+          <p class="text-[11px] text-gray-500 mt-3 leading-relaxed">加熱板：0 模組固定 99°C；1 模組上限 160°C；2 模組可自訂溫度；3–4 模組加熱更快。成型機要求「乾」：水 + 酒精 + 脂合劑合計 &gt; 0.1 mL 即判定為濕。</p>
         </div>
       </div>
     </div>
@@ -424,26 +438,59 @@
   }
 
   /* ---------- Tab 2 ---------- */
+  const FISH_WATER = { 50: 100, 200: 350, 450: 750, 600: 1000 };
   function calcTab2A() {
-    const tank = num('t2_tank'), imp = num('t2_imp'), evap = num('t2_evap'), fishW = num('t2_fishW');
-    const coef = num('t2_gainCoef'), cap = num('t2_absorbCap');
-    const impVol = tank * imp / 100;
-    const remainWater = tank - evap;
-    const out = [];
-    if (remainWater <= 0) {
-      out.push(warn('蒸發量 ≥ 魚缸水量，缸內無水。'));
-      $('t2a_results').innerHTML = out.join(''); return;
+    const stageV = $('t2_stage').value;
+    const custom = stageV === 'custom';
+    $('t2_fishNWrap').classList.toggle('hidden', custom);
+    $('t2_customWWrap').classList.toggle('hidden', !custom);
+    const vol = num('t2_vol'), pct = Math.max(num('t2_pct'), 0);
+    const fishN = Math.max(Math.floor(num('t2_fishN')), 0);
+    const unitW = custom ? 0 : +stageV;
+    const totalW = custom ? Math.max(num('t2_customW'), 0) : unitW * fishN;
+    const cleanRate = Math.max(num('t2_cleanRate'), 0), floor = Math.max(num('t2_floor'), 0), wasteRate = Math.max(num('t2_wasteRate'), 0);
+    let target = Math.max(num('t2_target'), 0);
+    const out = [], steps = [];
+    if (vol <= 0) { $('t2a_results').innerHTML = warn('缸內液體量需 > 0。'); $('t2a_steps').innerHTML = ''; return; }
+    if (totalW <= 0) { $('t2a_results').innerHTML = warn('沒有魚（體重 0），無法淨化。'); $('t2a_steps').innerHTML = ''; return; }
+
+    const nightlyClean = totalW / 100 * cleanRate;
+    const nightlyWaste = totalW / 100 * wasteRate;
+    const pollutant = vol * pct / 100;
+    const floorVol = vol * floor / 100;
+    if (target < floor) { out.push(warn(`目標 ${f3(target)}% 低於魚的殘留下限 ${f3(floor)}%，魚最多只能洗到 ${f3(floor)}%；再往下需靠淨水器或加熱蒸掉多餘的水濃縮試劑。已以 ${f3(floor)}% 計算。`)); target = floor; }
+    const targetVol = vol * target / 100;
+    const needRemove = Math.max(pollutant - targetVol, 0);
+    const nights = nightlyClean > 0 ? Math.ceil(needRemove / nightlyClean - 1e-9) : Infinity;
+
+    // 水量檢查
+    const waterNeed = custom ? null : FISH_WATER[unitW] * fishN;
+    if (waterNeed !== null) {
+      if (vol < waterNeed / 2) out.push(warn(`缸內液體 ${f3(vol)} mL 不到魚需水量 ${f3(waterNeed)} mL 的一半，<b>所有魚會死亡</b>。`));
+      else if (vol < waterNeed) out.push(warn(`缸內液體 ${f3(vol)} mL 少於需水量 ${f3(waterNeed)} mL，每晚每隻魚扣 ${f3((1 - vol / waterNeed) * 100)}% 最大血量。`));
+      else out.push(okMsg(`液體量 ${f3(vol)} mL ≥ 魚需水量 ${f3(waterNeed)} mL，魚可存活。`));
+      if (unitW < 450) out.push(warn('玩家實測指出可能要成魚（第 10 天）才開始淨化；幼魚 / 亞成魚的數字請當上限看。'));
     }
-    const impAfterEvap = impVol / remainWater * 100;             // % after evaporation
-    const absorbed = Math.min(impAfterEvap, Math.max(cap, 0));    // % absorbed by fish
-    const gain = absorbed * coef;
-    const remainImpPct = impAfterEvap - absorbed;
-    const remainImpVol = remainWater * remainImpPct / 100;
-    out.push(row('蒸發後水量 / 雜質比例', `${f3(remainWater)} mL · ${f3(impAfterEvap)}%`, '', 'text-white', `雜質量維持 ${f3(impVol)} mL，比例因蒸發上升`));
-    out.push(row('魚隻吸收雜質', f3(absorbed), '%', 'text-neon-cyan'));
-    out.push(row('魚隻預估增重', `+${f3(gain)}`, 'g', 'text-neon-lime', `預估體重 ${f3(fishW + gain)} g`));
-    out.push(row('剩餘雜質', `${f3(remainImpPct)}% · ${f3(remainImpVol)} mL`, '', remainImpPct > 0 ? 'text-neon-amber' : 'text-neon-lime', remainImpPct > 0 ? '尚需再次洗水' : '水已洗淨'));
+
+    out.push(row('魚隻總體重 / 每晚淨化量', `${f3(totalW)} g · ${f3(nightlyClean)} mL`, '', 'text-neon-cyan', `${f3(cleanRate)} mL × ${f3(totalW / 100)}（每 100 g）`));
+    out.push(row('目前污染物量', f3(pollutant), 'mL', 'text-white', `${f3(pct)}% × ${f3(vol)} mL；下限 ${f3(floor)}% = ${f3(floorVol)} mL`));
+    if (needRemove <= 0) {
+      out.push(okMsg(`目前濃度 ${f3(pct)}% 已 ≤ 目標 ${f3(target)}%，不需洗水。`));
+    } else {
+      out.push(row('需移除 / 所需夜數', `${f3(needRemove)} mL · ${Number.isFinite(nights) ? nights : '∞'} 晚`, '', 'text-neon-lime',
+        Number.isFinite(nights) ? `最後一晚只需 ${f3(needRemove - (nights - 1) * nightlyClean)} mL` : '淨化量為 0'));
+      if (Number.isFinite(nights)) {
+        out.push(row('期間累積有機廢物', f3(nightlyWaste * nights), 'mL', 'text-neon-amber', `每晚 ${f3(nightlyWaste)} mL；裝濾心（濾水器 / 水蘆葦濾心）可轉回水`));
+        let cur = pollutant;
+        for (let n = 1; n <= Math.min(nights, 14); n++) {
+          cur = Math.max(cur - nightlyClean, floorVol);
+          steps.push(`第 ${n} 晚後：殘留 <b class="text-white">${f3(cur)} mL</b>（${f3(cur / vol * 100)}%）`);
+        }
+        if (nights > 14) steps.push(`…（略去 ${nights - 14} 晚，最終 ${f3(target)}%）`);
+      }
+    }
     $('t2a_results').innerHTML = out.join('');
+    $('t2a_steps').innerHTML = stepsBlock('逐夜進度', steps);
   }
 
   function calcTab2B() {
@@ -537,67 +584,84 @@
   const BLENDER_LOSS = [35, 20, 10, 5, 0];
   const FINISHER_CONTAM = [12, 6, 3, 1, 0];
   const TIERS = [
-    [99, 'Lab Pure 實驗室純', 135, 'text-neon-cyan'],
-    [90, 'Pharma 藥用級', 85, 'text-neon-lime'],
-    [80, 'Near-Pharma 近藥用', 40, 'text-neon-lime'],
-    [60, 'Street Standard 街頭標準', 0, 'text-white'],
-    [45, 'Cut 摻雜', -45, 'text-neon-amber'],
-    [30, 'Junk 劣質', -75, 'text-neon-rose'],
-    [-Infinity, 'Starch 澱粉', -95, 'text-neon-rose'],
+    [99, 'Lab Pure 實驗室純級', 2.35, 'text-neon-cyan'],
+    [90, 'Pharma Grade 藥品等級', 1.85, 'text-neon-lime'],
+    [80, 'Near Pharma 近藥用級', 1.40, 'text-neon-lime'],
+    [60, 'Street Standard 街頭標準', 1, 'text-white'],
+    [45, 'Cut Product 摻兌級', 0.55, 'text-neon-amber'],
+    [30, 'Junk Grade 垃圾級', 0.25, 'text-neon-rose'],
+    [-Infinity, 'Starch Grade 澱粉級', 0.05, 'text-neon-rose'],
   ];
   const TEMP_TABLE = [
-    ['夢菇 Dream Cap 浸泡', '40–49°C', '>50°C 變成植物渣'],
-    ['夢境萃取液', '< 60°C', '>60°C 降解'],
-    ['夢魘萃取液', '< 50°C', '>50°C 降解'],
-    ['酒精', '< 78°C', '>78°C 蒸發'],
-    ['Lipobond', '< 55°C', '>55°C 蒸發'],
-    ['Phanta', '110–130°C', '≥130°C 分解'],
+    ['夢帽菇糊 / 夢魘帽菇糊', '40°C 起反應 · 50°C 變植物質', '每秒約 10% 糊反應'],
+    ['夢帽菇萃取液', '60°C 起降解', ''],
+    ['夢魘萃取液', '50°C 起降解', '50°C 每秒 5%、52°C 10%、60°C 50%'],
+    ['咖啡豆糊', '有酒精 50°C / 無酒精 80°C 起反應', '每秒約 15%'],
+    ['奧克莫吸反應', '45°C 起（50–55°C 全速）', '>55°C 不生成'],
+    ['脂合劑 Lipobond', '55°C 起蒸發', ''],
+    ['酒精', '約 78°C 起蒸發', ''],
+    ['水', '100°C 起蒸發', '需加熱板 ≥1 模組'],
+    ['芬太', '110°C 起反應（120–129°C 全速）', '≥130°C 每秒降解 2%'],
   ];
-  // plate: 0 = 固定 99°C 可用；1 = 需提高上限 (>99°C)；2 = 需自訂溫度 (<99°C 窗口)；null = 未知
+  // blended: 原料是否經攪拌機；plate: 0=固定99°C可做, 1=需>99°C, 2=需<99°C自訂, null=不適用
   const RECIPES = {
     dream: {
-      name: '夢境粉塵 Dream Dust', vial: 2, plate: 2, level: '入門',
-      inputs: '夢菇 Dream Cap + 酒精',
-      steps: [['夢菇浸泡酒精 (mush)', '40–49°C', '>50°C 變植物渣'], ['夢境萃取 (extract)', '< 60°C', '>60°C 降解'], ['成品機', '—', '2 mL / 瓶']],
-      notes: ['遊戲內「Chemistry 101」寫 40–60°C，社群實測 50°C 以上即失敗，請用 40–49°C。', '原料便宜、體積小，適合第一個產品，失敗成本低。'],
+      name: '一小瓶「夢塵」 Vial of "Dream Dust"', vial: 2, unit: '瓶', yieldPct: 50, blended: true, plate: 2, refPrice: 18, level: '入門',
+      rawLabel: '夢帽菇糊量 (mL)', rawName: '夢帽菇糊', solvent: ['酒精', 5], product: '夢帽菇萃取液',
+      inputs: '夢帽菇 Dream Cap（小 20.5 g → 17.2 mL 糊 / 中 32.5 g → 27.3 mL / 大 75 g → 63.1 mL）+ 酒精 + 酸或鹼',
+      steps: [['1. 攪拌', '—', '夢帽菇打成糊'], ['2. 中和蛋白質', '—', '加等量酸或鹼（中等菇約 2 mL）'], ['3. 加酒精', '—', '5 mL / 每 mL 糊（見下方比例表）'], ['4. 加熱', '40–49°C', '一半糊變萃取液、一半變植物質；50°C 糊毀、60°C 萃取液毀'], ['5. 過濾', '—', '先韌棉織物（植物質、不溶碎屑）再濾水器（微生物、礦物、物理污染）'], ['6. 蒸發', '過夜', '蒸發器去除水與酒精'], ['7. 成型', '—', '2 mL / 瓶']],
+      notes: ['酒精比例與產率：5→50%、4→48%、3→45%、2→37%、1→25%。省酒精法：先倒 5 倍酒精加熱到 45°C，再用滴管分批加糊，每批反應完再加。', '中等菇全產率 13.7 mL 萃取液 ≈ 6.8 瓶（攪拌機無模組 4.4 瓶），約 $123。'],
     },
     nightmare: {
-      name: '夢魘粉塵 Nightmare Dust', vial: 4, plate: 2, level: '進階',
-      inputs: '夢魘菇 Nightmare Cap + 酒精',
-      steps: [['夢魘菇浸泡酒精', '40–49°C', '>50°C 變植物渣'], ['夢魘萃取', '< 50°C', '>50°C 降解（比夢境低 10°C）'], ['成品機', '—', '4 mL / 瓶']],
-      notes: ['萃取上限 50°C 而非 60°C，加熱板若過衝請提早取出，不要試圖降溫救回。', '售價高於夢境粉塵，但利潤取決於原料價，大量投產前先查價。'],
+      name: '一小瓶「夢魘塵」 Vial of "Nightmare Dust"', vial: 4, unit: '瓶', yieldPct: 50, blended: true, plate: 2, refPrice: 36, level: '進階',
+      rawLabel: '夢魘帽菇糊量 (mL)', rawName: '夢魘帽菇糊', solvent: ['酒精', 5], product: '夢魘萃取液',
+      inputs: '夢魘帽菇 Nightmare Cap（每顆含 2 mL 蛋白質、5 mL 微生物）+ 酒精 + 酸或鹼',
+      steps: [['1–3.', '—', '同夢塵：攪拌 → 等量酸/鹼中和蛋白質 → 酒精 5 mL / mL 糊'], ['4. 加熱', '40–49°C', '絕不可到 50°C：萃取液 50°C 每秒掉 5%、52°C 10%、60°C 一半'], ['5–6. 過濾、蒸發', '—', '同夢塵'], ['7. 成型', '—', '4 mL / 瓶']],
+      notes: ['每顆約 9 mL 萃取液 ≈ 2.25 瓶（無模組 1.5 瓶），約 $81。', '比夢塵脆弱得多，加熱板一過衝就提早取下，不要試圖救回。'],
     },
     caffeine: {
-      name: '咖啡因錠 Caffeine Pills', vial: 5, plate: null, level: '走量',
-      inputs: '依遊戲內配方卡',
-      steps: [['萃取', '依配方卡', '社群尚未公布精確溫度窗'], ['成品機', '—', '5 mL / 瓶']],
-      notes: ['每瓶 5 mL，適合便宜原料高週轉，不適合貴重原料。', '加熱板溫度保持在溶劑蒸發點以下（酒精 78°C）；第一批當測試批，驗純度後再賣。'],
+      name: '咖啡因藥片 Caffeine Pill', vial: 5, unit: '片', yieldPct: 75, blended: true, plate: 0, refPrice: 10, level: '走量',
+      rawLabel: '咖啡豆糊量 (mL)', rawName: '咖啡豆糊', solvent: ['酒精', 0.75], product: '咖啡因',
+      inputs: '咖啡豆 Coffee Beans + 酒精 + 酸或鹼 + 脂合劑',
+      steps: [['1. 攪拌', '—', '咖啡豆打成糊'], ['2. 中和', '—', '酸/鹼 = 蛋白質量（每顆豆 8 mL）；脂合劑 1 mL / 8 mL 脂肪（每顆豆 1 mL）'], ['3. 加酒精', '—', '0.75 mL / mL 糊 → 75% 變咖啡因（0.5→69%、0.25→50%）'], ['4. 加熱', '50–78°C', '>78°C 酒精蒸掉；無酒精改用水需 ≥80°C 但產率僅 12.5%'], ['5. 過濾', '—', '韌棉織物 → 濾水器'], ['6. 去溶劑', '—', '脂合劑 >55°C、酒精 >78°C 可直接煮掉；加熱板 ≥1 模組連水都能煮掉，免過夜蒸發'], ['7. 成型', '—', '5 mL / 片']],
+      notes: ['23.8 mL 咖啡因 ≈ 4.8 片（無模組 3.1 片），約 $48。每片 5 mL，是走量產品，別用貴原料。', '咖啡因不怕高溫，所以可以用加熱板暴力煮掉所有溶劑。'],
     },
     phanta: {
-      name: 'Phanta 錠', vial: 0.5, plate: 1, level: '高階',
-      inputs: '2 種受管制前驅物 + 還原劑（一般供應包買不到）',
-      steps: [['反應', '110–130°C', '建議 120–129°C'], ['失敗點', '≥130°C', '產物分解'], ['成品機', '—', '0.5 mL / 瓶']],
-      notes: ['原版加熱板固定 99°C，至少 1 個模組才能到 110°C 以上；建議 2 個模組自訂溫度避免過衝。', '每瓶只有 0.5 mL，每一小格體積都很重要；會上下浮動 10°C 的加熱板會毀掉整批。'],
+      name: '芬太片 Phanta Pill', vial: 0.5, unit: '片', yieldPct: 10, blended: false, plate: 1, refPrice: 12, level: '高階',
+      rawLabel: 'N-羥甲基鹼量 (mL，已扣穩定劑)', rawName: 'N-羥甲基鹼', solvent: ['還原劑', 0.75], product: '芬太',
+      inputs: 'N-羥甲基鹼（化學用品〔管制〕）+ 還原劑 + 酸（中和穩定劑）',
+      steps: [['1. 中和穩定劑', '—', '1 mL 酸/鹼沉澱 1 mL 穩定劑；整瓶約需 28 mL 酸，少量多次加'], ['2. 加還原劑', '—', '0.75 mL / mL N-羥甲基鹼；還原劑只能被 N-羥甲基鹼或夢帽菇萃取液消耗，建議快結束時微量補'], ['3. 加熱', '120–129°C', '需加熱板 ≥1 模組；110–119°C 可行但慢 6 倍；≥130°C 每秒掉 2%'], ['4. 過濾', '—', '韌棉織物濾掉不溶碎屑'], ['5. 蒸發 → 成型', '過夜', '0.5 mL / 片']],
+      notes: ['只有 10% 的 N-羥甲基鹼變成芬太：一整瓶約 12.5 mL 芬太 = 25 片，約 $300。', '還原劑很稀有，奧克莫吸也需要它；通常瓶頸是還原劑而不是原料，先想好要做哪個。'],
     },
     nomore: {
-      name: 'Nomore 注射劑', vial: 4, plate: null, level: '劇情',
-      inputs: '與主線劇情綁定，遊戲內解鎖',
-      steps: [['配方', '—', '依遊戲內劇情取得'], ['成品機', '—', '4 mL / 瓶']],
-      notes: ['wiki 刻意不公開完整配方以免劇透；已知每瓶 4 mL，且同樣需要乾淨原料。'],
+      name: '奧克莫吸注射器 Nomore Injector', vial: 4, unit: '支', yieldPct: 60, blended: false, plate: 1, refPrice: 103, level: '高階',
+      rawLabel: '夢帽菇萃取液量 (mL，已蒸發)', rawName: '夢帽菇萃取液', solvent: ['還原劑', 1], product: '奧克莫吸',
+      inputs: '夢帽菇萃取液（先照夢塵流程做好並過夜蒸發）+ 還原劑 + 脂合劑',
+      steps: [['1. 備萃取液', '—', '酒精必須 ≤10%，否則完全不反應'], ['2. 加試劑', '—', '還原劑 1 mL / mL 萃取液；脂合劑 ≥0.25 mL / mL（不消耗，少了只是變慢）'], ['3. 加熱', '50–55°C', '45–49°C 可行但慢一倍；>55°C 不生成且脂合劑開始蒸發'], ['4. 過濾', '—', '韌棉織物（不溶碎屑）→ 濾水器（物理污染，濾不乾淨）'], ['5. 煮掉脂合劑', '>55°C', '或用蒸發器（品質模組、不裝溶劑回收）回收脂合劑'], ['6. 除化學污染', '—', '加 1 mL 水，加氯淨水片直到化學污染 0.7%'], ['7. 煮掉水', '>100°C', '需加熱板 ≥1 模組；奧克莫吸不怕熱'], ['8. 成型', '—', '4 mL / 支']],
+      notes: ['每 mL 萃取液 → 0.6 mL 奧克莫吸 + 0.4 mL 不溶碎屑。中等夢帽菇 13.7 mL 萃取液 → 8.2 mL ≈ 2 支，每支約 $103。', '萃取液寧可多不可少：還原劑稀有，多餘萃取液會在第 7 步被煮掉，反而拉高純度。'],
     },
-    acidbase: {
-      name: '高純度酸 / 鹼（中間原料）', vial: 0, plate: null, level: '原料',
-      inputs: '市售酸 / 鹼',
-      steps: [['1. 購買', '—', '買能找到最乾淨的酸/鹼'], ['2. 檢測', '—', '用成分光譜儀 Composition Spectrometer 比較批次'], ['3. 處理', '依配方卡', '蒸餾 / 加工'], ['4. 保存', '—', '密封容器']],
-      notes: ['重金屬無法用淨化錠或濾水壺移除：原料髒，成品就髒，這是化學線卡關最常見原因。', '同標籤的兩瓶不一定一樣乾淨，整批投入前先測試。'],
+    repack: {
+      name: '山奈德片 Zyanide / 避孕藥 Birth Control', vial: 0.6, unit: '片', yieldPct: 100, blended: false, plate: null, refPrice: 0, level: '重包裝',
+      rawLabel: '溶解的活性成分量 (mL)', rawName: '活性成分', solvent: null, product: '山奈德 / 避孕藥成分',
+      inputs: '現成的山奈德片或避孕藥（沒有任何配方能合成其活性成分）',
+      steps: [['1. 溶解', '—', '對自己的液體容器使用藥片，整顆進容器、無攪拌損耗'], ['2. 成型', '—', '山奈德 0.6 mL / 片；避孕藥 0.1 mL / 片（計算用 0.6，避孕藥請用產率覆寫或自行換算）']],
+      notes: ['所有成品（咖啡因、芬太、山奈德、避孕藥、夢塵、夢魘塵、奧克莫吸注射器）都可以這樣溶回液體；容器太滿會等比例溢出原有內容。'],
+    },
+    purify: {
+      name: '化學品提純：酸 / 鹼 / N-羥甲基鹼 / 還原劑', vial: 0, unit: '', yieldPct: 100, blended: false, plate: null, refPrice: 0, level: '原料',
+      rawLabel: '試劑量 (mL)', rawName: '試劑', solvent: null, product: '',
+      inputs: '化學用品（普通 / 管制）拆出的瓶裝試劑，每瓶 2–8% 體積是雜質（重金屬約占雜質 1/8）',
+      steps: [['A 路線', '—', '紫外線燈（可選）→ 過淨水器 → 加 1 mL 純水 + 淨水片 → 濾水器 → 煮沸去水。不會 100% 純但明顯提升'], ['B 路線', '—', '逐一單獨放入有溝渠羅非魚的 RAS 魚缸（酸鹼不可同缸），魚會吸走大部分化學污染與重金屬 → 加熱板 100°C 煮掉多餘的水 → 99–100%'], ['酒精', '—', '蒸發器 + 溶劑回收模組（可疊 2 個，無損循環）'], ['脂合劑', '—', '蒸發器盡量高品質、不裝溶劑回收模組']],
+      notes: ['重金屬：不蒸發、所有濾心都擋不住、淨水器最後階段才移除。羅非魚是原版唯一的低科技解法，數據見第 2 頁「養魚洗水」。'],
     },
   };
 
   const tierOf = (p) => TIERS.find(t => p >= t[0]);
+  const pct0 = (m) => `${m > 0 ? '+' : ''}${Math.round((m - 1) * 100)}%`;
 
   function renderRecipeCard(r) {
-    const rows = r.steps.map(([a, b, c]) => `<tr class="border-b border-space-600/40"><td class="py-1.5 pr-2 text-gray-200">${a}</td><td class="py-1.5 pr-2 text-neon-amber whitespace-nowrap">${b}</td><td class="py-1.5 text-gray-400">${c}</td></tr>`).join('');
-    const plateTxt = r.plate === 0 ? '固定 99°C 即可' : r.plate === 1 ? '≥1 模組（提高上限至 160°C），建議 2 模組自訂溫度' : r.plate === 2 ? '≥2 模組（需自訂低溫；固定 99°C 會毀掉整批）' : '依配方卡（社群未公布）';
+    const rows = r.steps.map(([a, b, c]) => `<tr class="border-b border-space-600/40 align-top"><td class="py-1.5 pr-2 text-gray-200 whitespace-nowrap">${a}</td><td class="py-1.5 pr-2 text-neon-amber whitespace-nowrap">${b}</td><td class="py-1.5 text-gray-400">${c}</td></tr>`).join('');
+    const plateTxt = r.plate === 0 ? '固定 99°C 即可' : r.plate === 1 ? '≥1 模組（需 >99°C）' : r.plate === 2 ? '≥2 模組（需自訂低溫；固定 99°C 會毀掉整批）' : '—';
     return `
       <div class="rounded-lg bg-space-900/70 border border-space-600/50 p-3">
         <div class="flex items-baseline justify-between gap-2 flex-wrap">
@@ -605,76 +669,73 @@
           <span class="text-[10px] px-2 py-0.5 rounded-full border border-neon-violet/40 text-neon-violet">${r.level}</span>
         </div>
         <div class="text-xs text-gray-400 mt-1">原料：<span class="text-gray-200">${r.inputs}</span></div>
-        <div class="text-xs text-gray-400">成品：<span class="text-gray-200">${r.vial > 0 ? f3(r.vial) + ' mL / 瓶' : '非瓶裝成品，為其他配方的原料'}</span></div>
-        <div class="text-xs text-gray-400">加熱板需求：<span class="text-gray-200">${plateTxt}</span></div>
-        <table class="w-full text-xs mt-2"><thead><tr class="text-gray-500 text-left border-b border-space-600/60"><th class="py-1 pr-2 font-medium">步驟</th><th class="py-1 pr-2 font-medium">溫度</th><th class="py-1 font-medium">備註</th></tr></thead><tbody>${rows}</tbody></table>
+        ${r.vial > 0 ? `<div class="text-xs text-gray-400">成品：<span class="text-gray-200">${f3(r.vial)} mL / ${r.unit}</span>${r.yieldPct < 100 ? `　反應產率：<span class="text-gray-200">${f3(r.yieldPct)}%</span>` : ''}</div>` : ''}
+        ${r.plate !== null ? `<div class="text-xs text-gray-400">加熱板需求：<span class="text-gray-200">${plateTxt}</span></div>` : ''}
+        <table class="w-full text-xs mt-2"><thead><tr class="text-gray-500 text-left border-b border-space-600/60"><th class="py-1 pr-2 font-medium">步驟</th><th class="py-1 pr-2 font-medium">溫度</th><th class="py-1 font-medium">說明</th></tr></thead><tbody>${rows}</tbody></table>
         <ul class="mt-2 space-y-1 text-[11px] text-gray-400 list-disc list-inside">${r.notes.map(n => `<li>${n}</li>`).join('')}</ul>
       </div>`;
   }
 
-  $('t4_tempTable').innerHTML = TEMP_TABLE.map(([a, b, c]) => `<tr class="border-b border-space-600/40"><td class="py-1.5 pr-2">${a}</td><td class="py-1.5 pr-2 text-neon-amber whitespace-nowrap">${b}</td><td class="py-1.5 text-gray-400">${c}</td></tr>`).join('');
+  $('t4_tempTable').innerHTML = TEMP_TABLE.map(([a, b, c]) => `<tr class="border-b border-space-600/40 align-top"><td class="py-1.5 pr-2">${a}</td><td class="py-1.5 pr-2 text-neon-amber">${b}</td><td class="py-1.5 text-gray-400">${c}</td></tr>`).join('');
 
   function calcTab4() {
     const r = RECIPES[$('t4_recipe').value] || RECIPES.dream;
     $('t4_card').innerHTML = renderRecipeCard(r);
+    $('t4_rawLabel').textContent = r.rawLabel;
 
-    const vol = num('t4_vol'), inPurity = Math.min(Math.max(num('t4_inPurity'), 0), 100);
+    const raw = num('t4_raw'), inPurity = Math.min(Math.max(num('t4_inPurity'), 0), 100);
     const bm = +$('t4_blender').value, pm = +$('t4_plate').value, fm = +$('t4_finisher').value;
     const wantVials = Math.max(Math.floor(num('t4_wantVials')), 0);
-    const vialOverride = num('t4_vialOverride');
-    const vial = vialOverride > 0 ? vialOverride : r.vial;
-    const basePrice = num('t4_basePrice');
+    const yieldOv = num('t4_yieldOverride');
+    const yieldPct = yieldOv > 0 ? yieldOv : r.yieldPct;
+    const basePrice = num('t4_basePrice') > 0 ? num('t4_basePrice') : r.refPrice;
 
-    const loss = BLENDER_LOSS[bm], contam = FINISHER_CONTAM[fm];
-    const outVol = vol * (1 - loss / 100);
-    const purity = Math.max(inPurity - contam, 0);
+    const loss = r.blended ? BLENDER_LOSS[bm] : 0, contam = FINISHER_CONTAM[fm];
+    const mush = raw * (1 - loss / 100);
+    const product = mush * yieldPct / 100;
+    const purity = inPurity * (1 - contam / 100);
     const tier = tierOf(purity);
     const out = [], steps = [];
 
-    // 溫度能力檢查
-    if (r.plate === 2 && pm < 2) out.push(warn(`此配方需低於 99°C 的自訂溫度，加熱板目前 ${pm} 模組${pm === 0 ? '（固定 99°C）' : '（僅提高上限）'}無法設定，整批會毀掉。請加到 ≥2 模組。`));
-    else if (r.plate === 1 && pm < 1) out.push(warn('此配方需 110–130°C，原版加熱板固定 99°C 無法達到，請至少加 1 個模組（建議 2 個可自訂溫度）。'));
-    else if (r.plate === 1 && pm === 1) out.push(warn('1 模組只提高上限到 160°C，無法精準停在 120–129°C，過衝 130°C 即分解；建議 2 模組。'));
-    else if (r.plate === null) out.push(okMsg('此配方溫度需求未公開，請依遊戲內配方卡設定加熱板。'));
-    else out.push(okMsg(`加熱板 ${pm} 模組可滿足此配方溫度需求。`));
+    if (r.plate === 2 && pm < 2) out.push(warn(`此配方需低於 99°C 的自訂溫度，加熱板 ${pm} 模組${pm === 0 ? '（固定 99°C）' : '（僅提高上限）'}無法設定，整批會毀掉。請加到 ≥2 模組。`));
+    else if (r.plate === 1 && pm < 1) out.push(warn('此配方需要 >99°C（反應或煮水），原版加熱板固定 99°C 做不到，請至少加 1 個模組。'));
+    else if (r.plate !== null) out.push(okMsg(`加熱板 ${pm} 模組可滿足此配方溫度需求。`));
 
-    out.push(row('攪拌後體積', f3(outVol), 'mL', 'text-neon-cyan', `攪拌機 ${bm} 模組 → 損耗 ${loss}%（流失 ${f3(vol - outVol)} mL）`));
-    out.push(row('最終純度 / 等級', `${f3(purity)}%`, tier[1], tier[3], `起始 ${f3(inPurity)}% − 成品機污染 ${contam}%（${fm} 模組）`));
-    out.push(row('售價加成', `${tier[2] > 0 ? '+' : ''}${tier[2]}%`, '', tier[3],
-      basePrice > 0 ? `基礎 ${f3(basePrice)} → 約 ${f3(basePrice * (1 + tier[2] / 100))} credits / 瓶` : '在隱藏參數填入基礎售價可估算單價'));
+    if (r.vial > 0) {
+      if (r.blended) out.push(row(`攪拌後${r.rawName}`, f3(mush), 'mL', 'text-neon-cyan', `攪拌機 ${bm} 模組 → 損耗 ${loss}%（流失 ${f3(raw - mush)} mL）`));
+      if (r.solvent) out.push(row(`所需${r.solvent[0]}`, f3(mush * r.solvent[1]), 'mL', 'text-neon-amber', `${f3(r.solvent[1])} mL / 每 mL ${r.rawName}`));
+      if (r.yieldPct < 100 || yieldOv > 0) out.push(row(`生成${r.product}`, f3(product), 'mL', 'text-neon-lime', `產率 ${f3(yieldPct)}%`));
+      const vials = Math.floor(product / r.vial + 1e-9);
+      out.push(row(`可成型${r.unit}數`, String(vials), r.unit, 'text-neon-lime', `每${r.unit} ${f3(r.vial)} mL，餘液 ${f3(product - vials * r.vial)} mL`));
+    }
+    if (r.vial <= 0) { $('t4_results').innerHTML = out.concat(okMsg('此項目為原料提純，不經成型機，不計純度等級與瓶數；重金屬數據請看第 2 頁養魚洗水。')).join(''); $('t4_steps').innerHTML = ''; return; }
+    out.push(row('最終純度 / 等級', `${f3(purity)}%`, tier[1], tier[3], `成型前 ${f3(inPurity)}% × (1 − ${contam}%)（成型機 ${fm} 模組）`));
+    out.push(row('售價倍率', `×${tier[2].toFixed(2)}`, pct0(tier[2]), tier[3],
+      basePrice > 0 ? `基礎 ${f3(basePrice)} → 約 ${f3(basePrice * tier[2])} credits / ${r.unit || '件'}${num('t4_basePrice') > 0 ? '' : '（wiki 參考價）'}` : '在隱藏參數填入基礎售價可估單價'));
+    if (r.vial > 0 && basePrice > 0) out.push(row('本批預估總價', f3(Math.floor(product / r.vial + 1e-9) * basePrice * tier[2]), 'credits', 'text-neon-lime'));
 
-    // 距下一等級
     const idx = TIERS.indexOf(tier);
     if (idx > 0) {
       const next = TIERS[idx - 1];
-      const need = next[0] - purity;
-      const fmNeeded = FINISHER_CONTAM.findIndex(c => inPurity - c >= next[0]);
-      out.push(row(`距 ${next[1]} 還差`, f3(need), '%', 'text-neon-amber',
-        fmNeeded >= 0 ? `成品機加到 ${fmNeeded} 模組即可達 ${next[1]}（${next[2] > 0 ? '+' : ''}${next[2]}%）` : `即使成品機 4 模組也不夠，需提升原料純度至 ≥${f3(next[0])}%`));
-    } else {
-      out.push(okMsg('已達最高等級 Lab Pure。'));
-    }
+      const fmNeeded = FINISHER_CONTAM.findIndex(c => inPurity * (1 - c / 100) >= next[0]);
+      out.push(row(`距 ${next[1]} 還差`, f3(next[0] - purity), '%', 'text-neon-amber',
+        fmNeeded >= 0 ? `成型機加到 ${fmNeeded} 模組即可（×${next[2].toFixed(2)}）` : `成型機 4 模組也不夠，需把成型前純度提到 ≥${f3(next[0])}%`));
+    } else out.push(okMsg('已達最高等級 Lab Pure。'));
 
-    // 瓶數
-    if (vial > 0) {
-      const vials = Math.floor(outVol / vial + 1e-9);
-      const leftover = outVol - vials * vial;
-      out.push(row('可裝瓶數', String(vials), '瓶', 'text-neon-lime', `每瓶 ${f3(vial)} mL，餘液 ${f3(leftover)} mL`));
-      if (basePrice > 0) out.push(row('本批預估總價', f3(vials * basePrice * (1 + tier[2] / 100)), 'credits', 'text-neon-lime'));
-      if (wantVials > 0) {
-        const needOut = wantVials * vial;
-        const needIn = loss < 100 ? needOut / (1 - loss / 100) : Infinity;
-        steps.push(`目標 <b class="text-white">${wantVials} 瓶</b> × ${f3(vial)} mL = 需攪拌後體積 <b class="text-neon-cyan">${f3(needOut)} mL</b>`);
-        steps.push(`攪拌機 ${bm} 模組損耗 ${loss}% → 需投入 <b class="text-neon-cyan">${f3(needIn)} mL</b>（比直接投入多 ${f3(needIn - needOut)} mL）`);
-        BLENDER_LOSS.forEach((l, i) => { if (i !== bm) steps.push(`若攪拌機 ${i} 模組：需投入 ${f3(needOut / (1 - l / 100))} mL`); });
+    if (r.vial > 0 && wantVials > 0 && yieldPct > 0) {
+      const needProduct = wantVials * r.vial;
+      const needMush = needProduct / (yieldPct / 100);
+      const needRaw = needMush / (1 - loss / 100);
+      steps.push(`目標 <b class="text-white">${wantVials} ${r.unit}</b> × ${f3(r.vial)} mL = 需 ${r.product} <b class="text-neon-lime">${f3(needProduct)} mL</b>`);
+      steps.push(`÷ 產率 ${f3(yieldPct)}% = 需${r.blended ? '攪拌後' : ''}${r.rawName} <b class="text-neon-cyan">${f3(needMush)} mL</b>${r.solvent ? `，搭配${r.solvent[0]} <b class="text-neon-amber">${f3(needMush * r.solvent[1])} mL</b>` : ''}`);
+      if (r.blended) {
+        steps.push(`攪拌機 ${bm} 模組損耗 ${loss}% → 需投入原料 <b class="text-neon-cyan">${f3(needRaw)} mL</b>`);
+        BLENDER_LOSS.forEach((l, i) => { if (i !== bm) steps.push(`若攪拌機 ${i} 模組：需投入 ${f3(needMush / (1 - l / 100))} mL`); });
       }
-    } else {
-      out.push(okMsg('此項目為中間原料，不計瓶數；重點在用光譜儀確認無重金屬。'));
     }
-    if (vol <= 0) out.unshift(warn('投入體積需 > 0。'));
-
+    if (raw <= 0) out.unshift(warn('原料量需 > 0。'));
     $('t4_results').innerHTML = out.join('');
-    $('t4_steps').innerHTML = stepsBlock('反推所需投入量', steps);
+    $('t4_steps').innerHTML = stepsBlock('反推所需原料', steps);
   }
 
   function calcAll() {
