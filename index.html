@@ -89,6 +89,19 @@
     <div class="grid md:grid-cols-5 gap-4">
       <div class="md:col-span-3 glass rounded-xl p-4 sm:p-5">
         <h2 class="text-base font-semibold text-neon-cyan mb-3 flex items-center gap-2">📥 輸入數值</h2>
+        <div class="mb-3">
+          <span class="text-xs text-gray-400">淨化方式</span>
+          <div class="mt-1 grid grid-cols-2 gap-2">
+            <label class="cursor-pointer">
+              <input type="radio" name="t1_mode" value="purifier" class="peer sr-only" checked>
+              <div class="text-center text-sm py-2 rounded-lg border border-space-600 peer-checked:border-neon-cyan peer-checked:text-neon-cyan peer-checked:bg-neon-cyan/10 peer-focus-visible:ring-2 peer-focus-visible:ring-neon-cyan transition">淨水器</div>
+            </label>
+            <label class="cursor-pointer">
+              <input type="radio" name="t1_mode" value="reed" class="peer sr-only">
+              <div class="text-center text-sm py-2 rounded-lg border border-space-600 peer-checked:border-neon-lime peer-checked:text-neon-lime peer-checked:bg-neon-lime/10 peer-focus-visible:ring-2 peer-focus-visible:ring-neon-lime transition">水培蘆葦</div>
+            </label>
+          </div>
+        </div>
         <div class="grid sm:grid-cols-2 gap-3">
           <label class="block"><span class="text-xs text-gray-400">水箱總水量 (mL)</span>
             <input type="number" step="0.001" class="field mt-1" id="t1_volume" value="5000"></label>
@@ -96,21 +109,36 @@
             <input type="number" step="0.001" class="field mt-1" id="t1_curQ" value="40"></label>
           <label class="block"><span class="text-xs text-gray-400">目標水質 (%)</span>
             <input type="number" step="0.001" class="field mt-1" id="t1_tgtQ" value="99"></label>
-          <label class="block"><span class="text-xs text-gray-400">模組性能加成合計（性能模組 +16）</span>
+          <label class="block t1-purifier-only"><span class="text-xs text-gray-400">模組性能加成合計（性能模組 +16）</span>
             <input type="number" step="0.001" class="field mt-1" id="t1_perf" value="0"></label>
-          <label class="block"><span class="text-xs text-gray-400">模組品質加成合計（品質模組 +8、精煉 +25）</span>
+          <label class="block t1-purifier-only"><span class="text-xs text-gray-400">模組品質加成合計（品質模組 +8、精煉 +25）</span>
             <input type="number" step="0.001" class="field mt-1" id="t1_qual" value="0"></label>
+          <label class="block t1-reed-only hidden"><span class="text-xs text-gray-400">其中礦物質 (%，蘆葦不會去除)</span>
+            <input type="number" step="0.001" min="0" class="field mt-1" id="t1_mineral" value="0"></label>
         </div>
 
         <div class="mt-5 pt-4 border-t border-space-600/60">
           <h3 class="text-sm font-semibold text-neon-violet mb-2 flex items-center gap-2">⚙️ 可調隱藏參數 <span class="text-[10px] text-gray-500 font-normal">(自動儲存)</span></h3>
-          <div class="grid sm:grid-cols-3 gap-3">
-            <label class="block"><span class="text-xs text-gray-400">固定淨化量 (mL)</span>
-              <input type="number" step="0.001" class="field param mt-1" id="t1_baseMl" data-param value="25"></label>
-            <label class="block"><span class="text-xs text-gray-400">按水量加成 (%，最多計 10 L)</span>
-              <input type="number" step="0.001" class="field param mt-1" id="t1_volPct" data-param value="0.3"></label>
-            <label class="block"><span class="text-xs text-gray-400">總倍率</span>
-              <input type="number" step="0.001" class="field param mt-1" id="t1_mult" data-param value="1.25"></label>
+          <div class="t1-purifier-only">
+            <div class="grid sm:grid-cols-3 gap-3">
+              <label class="block"><span class="text-xs text-gray-400">固定淨化量 (mL)</span>
+                <input type="number" step="0.001" class="field param mt-1" id="t1_baseMl" data-param value="25"></label>
+              <label class="block"><span class="text-xs text-gray-400">按水量加成 (%，最多計 10 L)</span>
+                <input type="number" step="0.001" class="field param mt-1" id="t1_volPct" data-param value="0.3"></label>
+              <label class="block"><span class="text-xs text-gray-400">總倍率</span>
+                <input type="number" step="0.001" class="field param mt-1" id="t1_mult" data-param value="1.25"></label>
+            </div>
+          </div>
+          <div class="t1-reed-only hidden">
+            <div class="grid sm:grid-cols-3 gap-3">
+              <label class="block"><span class="text-xs text-gray-400">每晚去除比例 (%)</span>
+                <input type="number" step="0.001" min="0" class="field param mt-1" id="t1_reedRate" data-param value="80"></label>
+              <label class="block"><span class="text-xs text-gray-400">純度最高 (%)</span>
+                <input type="number" step="0.001" min="0" class="field param mt-1" id="t1_reedCap" data-param value="99.97"></label>
+              <label class="block"><span class="text-xs text-gray-400">耗水率 (mL/天)</span>
+                <input type="number" step="0.001" min="0" class="field param mt-1" id="t1_reedUse" data-param value="20"></label>
+            </div>
+            <p class="text-[11px] text-gray-500 mt-2">三項照抄遊戲裡蘆葦的提示框。預設值為「淨化水質 XVI」。</p>
           </div>
         </div>
       </div>
@@ -119,8 +147,11 @@
         <h2 class="text-base font-semibold text-neon-lime mb-3">📊 計算結果</h2>
         <div class="space-y-3" id="t1_results"></div>
         <div id="t1_steps" class="mt-4"></div>
-        <p class="text-[11px] text-gray-500 mt-4 leading-relaxed">
+        <p class="t1-purifier-only text-[11px] text-gray-500 mt-4 leading-relaxed">
           模型（wiki.gg）：每晚去除污染物 = (25 mL + 0.3% × 水量，最多計 10 L) × (髒污係數 + 性能/100) × 1.25。髒污係數依當晚起始水質：≥98% 為 1、94% 為 2、88.5% 為 5、80% 為 10、62.5% 為 15、≤37.5% 為 20，中間內插。去除的污染物變成水，總體積不變。品質只決定純度上限（無模組 99.01%）。每晚耗 4 能量（模組會改變）。
+        </p>
+        <p class="t1-reed-only hidden text-[11px] text-gray-500 mt-4 leading-relaxed">
+          模型（遊戲提示框、wiki.gg、BWIKI）：每晚先按比例扣掉耗水（所有成分一起減少），再去除礦物以外污染物的固定比例（至少 1 mL），去除量變成水。種下第一晚就開始淨化；蘆葦收成後要重新種。未計生長消耗的少量礦物。
         </p>
       </div>
     </div>
@@ -176,7 +207,7 @@
         <div class="mt-4 space-y-3" id="t2a_results"></div>
         <div id="t2a_steps" class="mt-3"></div>
         <p class="text-[11px] text-gray-500 mt-3 leading-relaxed">
-          模型（wiki.gg 資料拆解）：溝渠羅非魚每晚對重金屬、化學、物理污染<b>各</b>移除 <b>0.5 mL / 100 g</b>，下限分別為水量的 <b>0.25% / 0.16% / 0.07%</b>；每晚另產生 0.5 mL / 100 g 有機廢物（取代同體積的水，濾心可轉回水；溝渠羅非魚本身不怕廢物）。廢物先於淨化結算，水被耗盡的當晚不淨化（第三方資料）。需水量：幼魚 100 / 亞成 350 / 成魚 750 / 老魚 1000 mL；缸內液體 &lt; 需水量一半全數死亡，不足部分按比例扣血。魚把缸內所有液體（含試劑）都算成水；酸與鹼不可同缸。玩家實測另指出可能要成魚（第 10 天）才開始淨化。
+          模型（wiki.gg 資料拆解）：溝渠羅非魚每晚對重金屬、化學、物理污染<b>各</b>移除 <b>0.5 mL / 100 g</b>，下限分別為水量的 <b>0.25% / 0.16% / 0.07%</b>；每晚另產生 0.5 mL / 100 g 有機廢物（溝渠羅非魚本身不怕廢物）。wiki.gg 稱廢物會取代等量的水，但玩家實測未裝濾心時 4 mL 水未減少，本工具不因廢物扣水。需水量：幼魚 100 / 亞成 350 / 成魚 750 / 老魚 1000 mL；缸內液體 &lt; 需水量一半全數死亡，不足部分按比例扣血。魚把缸內所有液體（含試劑）都算成水；酸與鹼不可同缸。玩家實測另指出可能要成魚（第 10 天）才開始淨化。
         </p>
       </div>
 
@@ -471,7 +502,63 @@
   };
   // [品質加成下限, 純度上限 %]
   const PURITY_CAPS = [[200, 100], [100, 99.91], [75, 99.8], [50, 99.65], [25, 99.36], [15, 99.16], [-Infinity, 99.01]];
+  // 耗水先按比例扣除（純度不變），再按比例去除礦物以外的污染物
+  function calcReed() {
+    const vol = num('t1_volume'), cur = num('t1_curQ'), tgt = num('t1_tgtQ'), mineral = Math.max(num('t1_mineral'), 0);
+    const rate = Math.min(Math.max(num('t1_reedRate'), 0), 100) / 100;
+    const cap = Math.min(Math.max(num('t1_reedCap'), 0), 100);
+    const use = Math.max(num('t1_reedUse'), 0);
+    const fail = (msg) => { $('t1_results').innerHTML = warn(msg); $('t1_steps').innerHTML = ''; };
+    if (vol <= 0) return fail('水量需 > 0。');
+    if (cur <= 0 || cur > 100 || tgt < 0 || tgt > 100) return fail('水質需在 0 ~ 100%，且容器內要有水（當前水質 > 0）。');
+    if (mineral > 100 - cur + 1e-9) return fail(`礦物質 ${f3(mineral)}% 超過雜質總量 ${f3(100 - cur)}%。`);
+
+    const goal = Math.min(tgt, cap - mineral);
+    const night = (v, dirt) => {
+      const left = v - use;
+      if (left <= 0) return null;
+      const amount = left * dirt / 100;
+      const removable = amount - left * (100 - cap) / 100;
+      const removed = rate > 0 && removable > 0 ? Math.min(Math.max(amount * rate, 1), removable) : 0;
+      return { left, removed, dirt: (amount - removed) / left * 100 };
+    };
+    const purity = (dirt) => 100 - mineral - dirt;
+
+    let v = vol, dirt = Math.max(100 - cur - mineral, 0), nights = 0, dry = false;
+    const steps = [];
+    while (purity(dirt) < goal - 1e-9 && nights < 1000) {
+      const n = night(v, dirt);
+      if (!n) { dry = true; break; }
+      if (n.removed <= 0) break;
+      ({ left: v, dirt } = n);
+      nights++;
+      if (nights <= 14) steps.push(`第 ${nights} 晚後：<b class="text-white">${f3(purity(dirt))}%</b>（去除 ${f3(n.removed)} mL，剩 ${f3(v)} mL）`);
+    }
+    const reached = purity(dirt) >= goal - 1e-9;
+    if (nights > 14) steps.push(`…（略去 ${nights - 14} 晚，最終 ${f3(purity(dirt))}%）`);
+
+    const out = [];
+    if (tgt > cap - mineral) out.push(warn(`目標 ${f3(tgt)}% 到不了：上限 ${f3(cap)}%${mineral ? `，再扣掉礦物質 ${f3(mineral)}%` : ''}，以 ${f3(cap - mineral)}% 計算。`));
+    const first = night(vol, Math.max(100 - cur - mineral, 0));
+    if (first) {
+      out.push(row('今晚去除污染物', f3(first.removed), 'mL', 'text-neon-cyan', `耗水後剩 ${f3(first.left)} mL`));
+      out.push(row('一晚後水質', f3(purity(first.dirt)), '%', 'text-neon-lime', `純度上限 ${f3(cap)}%`));
+    } else out.push(warn(`水量不足：每晚耗水 ${f3(use)} mL。`));
+    if (cur >= goal - 1e-9) {
+      out.push(okMsg('當前水質已達到或超過目標。'));
+    } else {
+      out.push(row('達標所需夜數', reached ? String(nights) : '∞', '晚', 'text-white',
+        reached ? `耗水 ${f3(vol - v)} mL，達標時剩 ${f3(v)} mL` : dry ? '達標前水就用完了' : '無法達標，請檢查參數'));
+    }
+    $('t1_results').innerHTML = out.join('');
+    $('t1_steps').innerHTML = stepsBlock('逐夜進度', steps);
+  }
+
   function calcTab1() {
+    const reed = document.querySelector('input[name="t1_mode"]:checked')?.value === 'reed';
+    document.querySelectorAll('.t1-purifier-only').forEach(el => el.classList.toggle('hidden', reed));
+    document.querySelectorAll('.t1-reed-only').forEach(el => el.classList.toggle('hidden', !reed));
+    if (reed) return calcReed();
     const vol = num('t1_volume'), cur = num('t1_curQ'), tgt = num('t1_tgtQ');
     const perf = num('t1_perf'), qual = num('t1_qual');
     const baseMl = Math.max(num('t1_baseMl'), 0), volRate = Math.max(num('t1_volPct'), 0) / 100, mult = Math.max(num('t1_mult'), 0);
@@ -559,8 +646,6 @@
       else out.push(okMsg(`液體量 ${f3(vol)} mL ≥ 魚需水量 ${f3(waterNeed)} mL，魚可存活。`));
       if (unitW < 450) out.push(warn('玩家實測指出可能要成魚（第 10 天）才開始淨化；幼魚 / 亞成魚的數字請當上限看。'));
     }
-    if (nights > 0 && water <= nightlyWaste) out.push(warn(`水量 ${f3(water)} mL 不高於每晚廢物 ${f3(nightlyWaste)} mL，水會被耗盡，魚當晚不淨化。請先補水（以下夜數以補足水量為前提）。`));
-    else if (Number.isFinite(nights) && nights > 0 && nightlyWaste * nights >= water) out.push(warn('不裝濾心或補水的話，水會在完成前被廢物耗盡而停止淨化。'));
     items.filter(c => c.limited).forEach(c => out.push(warn(`${c.name}目標低於魚的下限（水量的 ${f3(c.floor)}%），最多洗到 ${f3(c.end)} mL。`)));
 
     out.push(row('魚隻總體重 / 每晚各項淨化量', `${f3(totalW)} g · ${f3(nightlyClean)} mL`, '', 'text-neon-cyan', `${f3(cleanRate)} mL × ${f3(totalW / 100)}（每 100 g）`));
@@ -571,7 +656,7 @@
     } else {
       out.push(row('全部完成所需夜數', Number.isFinite(nights) ? String(nights) : '∞', '晚', 'text-neon-lime', Number.isFinite(nights) ? '' : '淨化量為 0'));
       if (Number.isFinite(nights)) {
-        out.push(row('期間累積有機廢物', f3(nightlyWaste * nights), 'mL', 'text-neon-amber', `每晚 ${f3(nightlyWaste)} mL；裝濾心（濾水器 / 水蘆葦濾心）可轉回水`));
+        out.push(row('期間累積有機廢物', f3(nightlyWaste * nights), 'mL', 'text-neon-amber', `每晚 ${f3(nightlyWaste)} mL（玩家實測會出現；毫升數依 wiki.gg 估算）`));
         for (let n = 1; n <= Math.min(nights, 14); n++) {
           // 魚會持續吸到下限，即使該項已達目標
           steps.push(`第 ${n} 晚後：${items.map(c => `${c.name} ${f3(Math.max(c.amount - n * nightlyClean, Math.min(c.amount, c.floorVol)) / vol * 100)}%`).join('、')}`);
